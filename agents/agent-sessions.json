@@ -1,0 +1,203 @@
+{
+  "sessions": {
+    "workflow-bmad-help-1783783722151-1": {
+      "sessionId": "workflow-bmad-help-1783783722151-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.5-codex",
+      "status": "failed",
+      "startedAt": "2026-07-11T15:28:42.180Z",
+      "endedAt": "2026-07-11T15:28:42.667Z",
+      "usage": {
+        "requests": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 0
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783783722151-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783783722151-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.5-codex --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --sandbox danger-full-access --ask-for-approval never --color never - ^< C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783783722151-1.prompt.txt",
+      "worktreePath": null,
+      "exitCode": 2,
+      "error": "Agent command exited with code 2",
+      "userMessages": []
+    },
+    "workflow-bmad-help-1783784023445-1": {
+      "sessionId": "workflow-bmad-help-1783784023445-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.5-codex",
+      "status": "failed",
+      "startedAt": "2026-07-11T15:33:43.822Z",
+      "endedAt": "2026-07-11T15:33:55.573Z",
+      "usage": {
+        "requests": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 0
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784023445-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784023445-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.5-codex --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --dangerously-bypass-approvals-and-sandbox --color never - ^< C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784023445-1.prompt.txt",
+      "worktreePath": null,
+      "exitCode": 1,
+      "error": "Agent command exited with code 1",
+      "userMessages": []
+    },
+    "workflow-bmad-help-1783784444997-1": {
+      "sessionId": "workflow-bmad-help-1783784444997-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.5-codex",
+      "status": "failed",
+      "startedAt": "2026-07-11T15:40:45.056Z",
+      "endedAt": "2026-07-11T15:40:58.507Z",
+      "usage": {
+        "requests": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 0
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784444997-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784444997-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.5-codex --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --dangerously-bypass-approvals-and-sandbox --color never - ^< \"C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784444997-1.prompt.txt\"",
+      "worktreePath": null,
+      "exitCode": 1,
+      "error": "Agent command exited with code 1",
+      "userMessages": []
+    },
+    "workflow-bmad-help-1783784689897-1": {
+      "sessionId": "workflow-bmad-help-1783784689897-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.5-codex",
+      "status": "failed",
+      "startedAt": "2026-07-11T15:44:49.958Z",
+      "endedAt": "2026-07-11T15:45:00.944Z",
+      "usage": {
+        "requests": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 0
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784689897-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784689897-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.5-codex --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --dangerously-bypass-approvals-and-sandbox --color never - ^< \"C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783784689897-1.prompt.txt\"",
+      "worktreePath": null,
+      "exitCode": 1,
+      "error": "Agent command exited with code 1",
+      "userMessages": []
+    },
+    "workflow-bmad-help-1783786047036-1": {
+      "sessionId": "workflow-bmad-help-1783786047036-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.5",
+      "status": "completed",
+      "startedAt": "2026-07-11T16:07:27.098Z",
+      "endedAt": "2026-07-11T16:08:12.588Z",
+      "usage": {
+        "requests": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 0
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783786047036-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783786047036-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.5 --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --dangerously-bypass-approvals-and-sandbox --color never - ^< \"C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783786047036-1.prompt.txt\"",
+      "worktreePath": null,
+      "exitCode": 0,
+      "error": null,
+      "userMessages": []
+    },
+    "workflow-bmad-dev-story-1783787319136-1": {
+      "sessionId": "workflow-bmad-dev-story-1783787319136-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-dev-story",
+      "model": "unknown",
+      "status": "completed",
+      "startedAt": "",
+      "endedAt": null,
+      "usage": {
+        "requests": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 192963
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-dev-story-1783787319136-1.log"
+    },
+    "workflow-bmad-help-1783785165638-1": {
+      "sessionId": "workflow-bmad-help-1783785165638-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "workflow-bmad-help-1783785165638-1",
+      "model": "unknown",
+      "status": "completed",
+      "startedAt": "",
+      "endedAt": null,
+      "usage": {
+        "requests": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 28170
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783785165638-1.log"
+    },
+    "workflow-bmad-help-1783786115105-1": {
+      "sessionId": "workflow-bmad-help-1783786115105-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "workflow-bmad-help-1783786115105-1",
+      "model": "unknown",
+      "status": "completed",
+      "startedAt": "",
+      "endedAt": null,
+      "usage": {
+        "requests": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 43628
+      },
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783786115105-1.log"
+    },
+    "workflow-bmad-help-1783793466967-1": {
+      "sessionId": "workflow-bmad-help-1783793466967-1",
+      "storyId": null,
+      "epicId": null,
+      "skill": "bmad-help",
+      "model": "gpt-5.4",
+      "status": "completed",
+      "startedAt": "2026-07-11T18:11:07.071Z",
+      "endedAt": "2026-07-11T18:11:27.450Z",
+      "usage": {
+        "requests": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "tokensCached": 0,
+        "totalTokens": 11343
+      },
+      "reasoningEffort": "low",
+      "logPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783793466967-1.log",
+      "promptPath": "C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783793466967-1.prompt.txt",
+      "command": "codex.cmd exec --model gpt-5.4 -c model_reasoning_effort=\"low\" --cd C:\\workspace\\AI\\ai_specdrivendev\\bmad\\saas_monorepo --dangerously-bypass-approvals-and-sandbox --color never - ^< \"C:\\workspace\\AI\\ai_specdrivendev\\bmad\\_bmad-ui\\agents\\logs\\workflow-bmad-help-1783793466967-1.prompt.txt\"",
+      "worktreePath": null,
+      "exitCode": 0,
+      "error": null,
+      "userMessages": []
+    }
+  }
+}

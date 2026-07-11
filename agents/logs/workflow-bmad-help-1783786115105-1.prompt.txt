@@ -1,0 +1,7 @@
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+What project artifacts can you see in this workspace? List the PRD, architecture, epics, and implementation artifacts paths only. Do not edit files.
