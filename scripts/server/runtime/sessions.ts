@@ -251,8 +251,11 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 	session.error = null;
 	await analytics.upsertSession(analytics.toAnalyticsUpdate(session));
 
-	// Auto-update sprint-status.yaml when a dev-story session starts
-	if (session.skill === "bmad-dev-story" && session.storyId) {
+	// Auto-update sprint-status.yaml when a dev implementation session starts
+	if (
+		(session.skill === "bmad-dev-story" || session.skill === "bmad-quick-dev") &&
+		session.storyId
+	) {
 		await updateSprintStoryStatus(session.storyId, "in-progress");
 	}
 
@@ -305,9 +308,13 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 		}
 		runningSessionProcesses.delete(session.id);
 
-		// Auto-update sprint-status.yaml when a dev-story or code-review session ends
+		// Auto-update sprint-status.yaml when an implementation or review session ends
 		if (!isCancelled && session.storyId) {
-			if (session.skill === "bmad-dev-story" && code === 0) {
+			if (
+				(session.skill === "bmad-dev-story" ||
+					session.skill === "bmad-quick-dev") &&
+				code === 0
+			) {
 				await updateSprintStoryStatus(session.storyId, "review");
 			} else if (session.skill === "bmad-code-review" && code === 0) {
 				await updateSprintStoryStatus(session.storyId, "done");

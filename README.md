@@ -1,4 +1,4 @@
-# BMAD UI
+# ADLC Dashboard
 
 This local BMAD UI workspace is based on the original [`lorenzogm/bmad-ui`](https://github.com/lorenzogm/bmad-ui) project. This copy has been adapted for the SaaS monorepo workflow in `C:\workspace\AI\ai_specdrivendev\bmad\saas_monorepo`, especially for newer BMAD output folders and Codex-based agent execution.
 
@@ -45,6 +45,55 @@ Command template used when the UI launches an agent session. Supported placehold
 
 Optional. Overrides where UI state is stored. By default, state is stored in this `_bmad-ui` folder under `agents/` and `artifacts/`.
 
+## Documentation Folders
+
+The Documentation page always includes the project root `README.md`. Additional documentation roots are configured from a project-level YAML file:
+
+[bmad-ui.config.yaml](C:/workspace/AI/ai_specdrivendev/bmad/saas_monorepo/bmad-ui.config.yaml)
+
+Example:
+
+```yaml
+documentation:
+  includeFolders:
+    - docs
+    - _bmad-output
+    - design-artifacts
+```
+
+Each listed folder is scanned recursively for `.md` files. Paths must be relative to `BMAD_PROJECT_ROOT`.
+
+## Story Targeting
+
+For story-targeted runs, the most reliable form is the full story id, for example:
+
+```text
+1-6-protected-routes-session-validation
+```
+
+The dashboard now also understands prompt references like:
+
+```text
+Story 1.6
+```
+
+This is especially useful for `bmad-quick-dev`, which can now infer the full story id from the prompt text.
+
+## UI Customization
+
+UI title and theme tokens are configured in:
+
+[ui-config.ts](C:/workspace/AI/ai_specdrivendev/bmad/_bmad-ui/ui-config.ts)
+
+You can customize:
+
+- App title via `APP_TITLE`
+- Default theme via `DEFAULT_THEME_MODE`
+- Light and dark theme colors via `UI_THEME_TOKENS`
+- Sidebar, panel, accent, and shadow colors independently for each theme via the expanded token set in `ui-config.ts`
+
+The top-right theme toggle switches between `dark` and `light`, with `dark` as the default.
+
 ## Local Changes From Upstream
 
 - Added recursive BMAD artifact detection so Epics, Stories, PRD, Architecture, and other outputs are found inside dated `_bmad-output` subfolders (as produced from BMad 6.10 - latest update installed in July 2026).
@@ -53,10 +102,14 @@ Optional. Overrides where UI state is stored. By default, state is stored in thi
 - Updated runtime command execution for Codex CLI, including `{projectRoot}` and `{reasoningArgs}` placeholders.
 - Added GPT-5 model options used by Codex CLI, including `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`.
 - Added configurable reasoning effort support for GPT-5 style models.
+- Added prompt-based story-id inference for `bmad-quick-dev`, including human references like `Story 1.6`.
+- Fixed epics fallback parsing so epic-level status lines do not overwrite the preceding story status on the Board.
 - Fixed project/session filtering so the UI does not show BMAD UI project artifacts when tracking the SaaS monorepo.
 - Updated Board, Setup, Epics, Stories, Docs, Workflow, and Analytics data paths to use the configured project root consistently.
+- Added project-level YAML configuration for Documentation roots so the Docs page can include `docs`, `_bmad-output`, `design-artifacts`, or other configured folders.
 - Improved session log handling so completed agent output remains visible instead of appearing to hang or truncate.
 - Added analytics parsing for Codex CLI `tokens used` log footers and display support for total-only token usage.
+- Added `ADLC Dashboard` branding, an icon-based top-right light/dark theme toggle, and configurable theme colors through `ui-config.ts`.
 - Added scan-boundary guidance so agents avoid `node_modules`, `_bmad-ui`, `_bmad-output`, `.venv`, generated folders, and other high-noise directories unless explicitly needed.
 
 ## Useful Commands

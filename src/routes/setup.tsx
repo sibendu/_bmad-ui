@@ -163,12 +163,12 @@ function PhaseAccordion(props: {
   return (
     <details
       className="rounded-lg overflow-hidden"
-      style={{ border: "1px solid rgba(151, 177, 205, 0.22)" }}
+      style={{ border: "1px solid var(--panel-border)" }}
     >
       <summary
         className="flex items-center justify-between cursor-pointer px-5 py-4"
         style={{
-          background: "rgba(2, 10, 16, 0.66)",
+          background: "var(--panel-soft)",
           listStyle: "none",
           userSelect: "none",
         }}
@@ -185,7 +185,7 @@ function PhaseAccordion(props: {
           ▸
         </span>
       </summary>
-      <div className="px-5 py-4" style={{ background: "rgba(10, 19, 29, 0.6)" }}>
+      <div className="px-5 py-4" style={{ background: "var(--panel-muted)" }}>
         <p className="text-sm mb-4" style={{ color: "var(--muted)", lineHeight: 1.7 }}>
           {phase.description}
         </p>
@@ -197,7 +197,7 @@ function PhaseAccordion(props: {
           onRunSkill={onRunSkill}
         />
         {phase.id === IMPLEMENTATION_PHASE_ID && (
-          <div className="mt-6 pt-5" style={{ borderTop: "1px solid rgba(151, 177, 205, 0.15)" }}>
+          <div className="mt-6 pt-5" style={{ borderTop: "1px solid var(--panel-border)" }}>
             <p
               className="text-xs font-semibold uppercase tracking-wider mb-3"
               style={{ color: "var(--highlight)" }}
@@ -295,10 +295,9 @@ function SetupPage() {
 
   return (
     <main className="screen">
-      <section className="panel reveal">
-        <p className="eyebrow">Setup</p>
-        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>
-          BMAD Workflow
+      <section className="panel reveal">  
+        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--highlight)" }}>
+          Setup Workflow
         </h1>
         <p className="subtitle mb-6">
           Configure and run the four BMAD phases — from analysis and planning through

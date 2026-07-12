@@ -17,14 +17,24 @@ export type DocTreeNode = {
   children?: DocTreeNode[]
 }
 
-const DOCS_DIR = path.join(projectRoot, "docs")
+type ConfiguredDocRoot = {
+  folder: string
+  fullPath: string
+}
+
+const DOCS_CONFIG_FILE = path.join(projectRoot, "bmad-ui.config.yaml")
+const DEFAULT_DOC_FOLDERS = ["docs"]
 
 const FIRST_HEADING_REGEX = /^#\s+(.+)$/m
 const FIRST_PARAGRAPH_REGEX = /^(?!#|<!--|\[)([A-Za-z].{10,})/m
+const DOC_FOLDERS_SECTION_REGEX =
+  /^documentation\s*:\s*[\r\n]+(?:[ \t]+.*[\r\n]+)*?[ \t]+includeFolders\s*:\s*[\r\n]+((?:[ \t]+-\s*.+(?:[\r\n]+|$))+)/m
+const DOC_FOLDER_ITEM_REGEX = /^[ \t]+-\s*(.+?)\s*$/gm
 
 function slugToName(slug: string): string {
   return slug
-    .split("-")
+    .split(/[-_]+/)
+    .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
 }
@@ -67,18 +77,65 @@ function scanDocsRecursive(dir: string, relativeBase: string): DocListEntry[] {
   return entries
 }
 
-function buildTreeFromDocs(docs: DocListEntry[]): DocTreeNode[] {
-  const root: DocTreeNode[] = []
+function normalizeConfiguredFolder(folder: string): string | null {
+  const cleaned = folder.trim().replace(/^['"]|['"]$/g, "").replaceAll("\\", "/").replace(/^\/+/, "")
+  if (!cleaned || cleaned.includes("..")) return null
+  return cleaned
+}
 
+function readConfiguredDocFolders(): string[] {
+  if (!existsSync(DOCS_CONFIG_FILE)) {
+    return DEFAULT_DOC_FOLDERS
+  }
+
+  const yaml = readFileSync(DOCS_CONFIG_FILE, "utf8")
+  const sectionMatch = DOC_FOLDERS_SECTION_REGEX.exec(yaml)
+  if (!sectionMatch) {
+    return DEFAULT_DOC_FOLDERS
+  }
+
+  const folders: string[] = []
+  for (const match of sectionMatch[1].matchAll(DOC_FOLDER_ITEM_REGEX)) {
+    const normalized = normalizeConfiguredFolder(match[1])
+    if (normalized) {
+      folders.push(normalized)
+    }
+  }
+
+  return folders.length > 0 ? [...new Set(folders)] : DEFAULT_DOC_FOLDERS
+}
+
+function buildFolderTree(dir: string): DocTreeNode[] {
+  if (!existsSync(dir)) return []
+
+  const children: DocTreeNode[] = []
+  const items = readdirSync(dir).sort()
+  for (const item of items) {
+    const fullPath = path.join(dir, item)
+    const stat = statSync(fullPath)
+
+    if (stat.isDirectory()) {
+      children.push({
+        name: slugToName(item),
+        type: "folder",
+        children: buildFolderTree(fullPath),
+      })
+    }
+  }
+
+  return children
+}
+
+function attachDocsToTree(tree: DocTreeNode[], docs: DocListEntry[]): DocTreeNode[] {
   for (const doc of docs) {
     const parts = doc.path.split("/")
 
     if (parts.length === 1) {
-      root.push({ name: doc.name, type: "file", doc })
+      tree.push({ name: doc.name, type: "file", doc })
       continue
     }
 
-    let currentLevel = root
+    let currentLevel = tree
     for (let i = 0; i < parts.length - 1; i++) {
       const folderName = slugToName(parts[i])
       let folder = currentLevel.find((n) => n.type === "folder" && n.name === folderName)
@@ -89,14 +146,32 @@ function buildTreeFromDocs(docs: DocListEntry[]): DocTreeNode[] {
       currentLevel = folder.children ?? []
     }
 
-    currentLevel.push({ name: doc.name, type: "file", doc })
+    const existingFile = currentLevel.find((n) => n.type === "file" && n.doc?.id === doc.id)
+    if (!existingFile) {
+      currentLevel.push({ name: doc.name, type: "file", doc })
+    }
   }
 
-  return root
+  return tree
+}
+
+function buildTreeFromDocs(docs: DocListEntry[], configuredRoots: ConfiguredDocRoot[]): DocTreeNode[] {
+  const root: DocTreeNode[] = []
+
+  for (const configuredRoot of configuredRoots) {
+    root.push({
+      name: slugToName(configuredRoot.folder),
+      type: "folder",
+      children: buildFolderTree(configuredRoot.fullPath),
+    })
+  }
+
+  return attachDocsToTree(root, docs)
 }
 
 export function buildDocsListPayload(): { docs: DocListEntry[]; tree: DocTreeNode[] } {
   const docs: DocListEntry[] = []
+  const configuredRoots: ConfiguredDocRoot[] = []
 
   // README.md at project root
   const readmePath = path.join(projectRoot, "README.md")
@@ -106,10 +181,16 @@ export function buildDocsListPayload(): { docs: DocListEntry[]; tree: DocTreeNod
     docs.push({ id: "README", name, path: "README.md", description })
   }
 
-  // All .md files in docs/ (recursive)
-  docs.push(...scanDocsRecursive(DOCS_DIR, "/docs"))
+  for (const folder of readConfiguredDocFolders()) {
+    const folderPath = path.join(projectRoot, folder)
+    if (!existsSync(folderPath) || !statSync(folderPath).isDirectory()) {
+      continue
+    }
+    configuredRoots.push({ folder, fullPath: folderPath })
+    docs.push(...scanDocsRecursive(folderPath, `/${folder}`))
+  }
 
-  const tree = buildTreeFromDocs(docs)
+  const tree = buildTreeFromDocs(docs, configuredRoots)
   return { docs, tree }
 }
 

@@ -176,7 +176,6 @@ function DocsPage() {
 
   return (
     <div className="p-8">
-      <p className="eyebrow">Documentation</p>
       <h2 className="mb-1 text-2xl font-bold text-(--text)">Project Docs</h2>
       <p className="mb-6 text-(--muted)">
         {totalDocs} document{totalDocs !== 1 ? "s" : ""} across the project

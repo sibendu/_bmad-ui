@@ -1,0 +1,28 @@
+Previous prompt context:
+Previous prompt context:
+Previous prompt context:
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-code-review
+Model: gpt-5.5
+Reasoning: low
+
+Additional instructions:
+Review code changes done for Story 1.6
+
+
+---
+Follow-up instruction:
+proceed
+
+---
+Follow-up instruction:
+1. Settings is a separate section, which has only 'Preferences' underneath now, but cna have more later. So update the prd/epic/story as required to reflect this. 2.  I could not simulate session expiry to test it if /preferences still renders , though after logout it does not. but please patch that. it should be protected samy as other pages 3.  rectity preferences data loading violation -  client-side data fetching in components.
+
+---
+Follow-up instruction:
+We started reviewing Story 1.6 , if that is completed why it is still showing In-progress in the Board

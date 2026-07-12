@@ -115,7 +115,6 @@ function AgentCard(props: { agent: AgentEntry }) {
 function AgentsPage() {
   return (
     <div style={{ padding: "2rem" }}>
-      <p className="eyebrow">Agents</p>
       <h2
         style={{
           fontSize: "1.5rem",
@@ -124,7 +123,7 @@ function AgentsPage() {
           marginBottom: "0.5rem",
         }}
       >
-        BMAD Agent Catalog
+        Agent Catalog
       </h2>
       <p style={{ color: "var(--muted)", marginBottom: "2rem" }}>
         Specialized AI agents that power the BMAD multi-agent workflow system.

@@ -3,7 +3,6 @@ import { createRoute, Link } from "@tanstack/react-router"
 import { type JSX, useState } from "react"
 import { EmptyState, PageSkeleton, QueryErrorState } from "../lib/loading-states"
 import { apiUrl, IS_LOCAL_MODE } from "../lib/mode"
-import { ActiveSprintSummary } from "../lib/sprint-summary"
 import type { AnalyticsResponse, OverviewResponse } from "../types"
 import { rootRoute } from "./__root"
 import { formatNumber, formatUsd } from "./analytics-utils"
@@ -91,27 +90,10 @@ function HomePage() {
 
   return (
     <main className="screen">
-      {/* Active Workflow State */}
-      <section className="panel reveal">
-        <p className="eyebrow">bmad-ui</p>
-        <ActiveSprintSummary
-          epics={epics}
-          inProgressStoriesCount={storiesByStatus["in-progress"] ?? 0}
-          runningSessionsCount={runningSessions}
-        />
-      </section>
-
-      {/* Links */}
-      <LinksSection />
-
-      {/* Notes */}
-      <NotesSection />
-
       {/* Project Summary */}
-      <section className="panel reveal delay-2">
+      <section className="panel reveal">
         <p className="eyebrow">Project Summary</p>
-        <h2>At a Glance</h2>
-
+        
         <div
           className="mt-6 grid gap-4"
           style={{
@@ -119,7 +101,7 @@ function HomePage() {
           }}
         >
           {/* Epics Card */}
-          <div className="panel" style={{ background: "rgba(2, 10, 16, 0.66)" }}>
+          <div className="panel" style={{ background: "var(--panel-soft)" }}>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold" style={{ color: "var(--text)" }}>
                 Epics
@@ -164,7 +146,7 @@ function HomePage() {
           </div>
 
           {/* Stories Card */}
-          <div className="panel" style={{ background: "rgba(2, 10, 16, 0.66)" }}>
+          <div className="panel" style={{ background: "var(--panel-soft)" }}>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold" style={{ color: "var(--text)" }}>
                 Stories
@@ -206,7 +188,7 @@ function HomePage() {
           </div>
 
           {/* Sessions Card */}
-          <div className="panel" style={{ background: "rgba(2, 10, 16, 0.66)" }}>
+          <div className="panel" style={{ background: "var(--panel-soft)" }}>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold" style={{ color: "var(--text)" }}>
                 Agent Sessions
@@ -225,7 +207,7 @@ function HomePage() {
           </div>
 
           {/* Cost Card */}
-          <div className="panel" style={{ background: "rgba(2, 10, 16, 0.66)" }}>
+          <div className="panel" style={{ background: "var(--panel-soft)" }}>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold" style={{ color: "var(--text)" }}>
                 Cost
@@ -249,6 +231,11 @@ function HomePage() {
           </div>
         </div>
       </section>
+
+      <div className="home-secondary-grid reveal delay-1">
+        <LinksSection />
+        <NotesSection />
+      </div>
     </main>
   )
 }
@@ -351,7 +338,7 @@ function LinksSection() {
   const links = data?.links ?? []
 
   return (
-    <section className="panel reveal delay-1">
+    <section className="panel home-secondary-panel">
       <div className="flex items-center justify-between">
         <div>
           <p className="eyebrow">Links</p>
@@ -370,8 +357,8 @@ function LinksSection() {
               rel="noopener noreferrer"
               className="flex items-center gap-3 px-4 py-3 rounded-lg"
               style={{
-                background: "rgba(2, 10, 16, 0.66)",
-                border: "1px solid rgba(151, 177, 205, 0.12)",
+                background: "var(--panel-soft)",
+                border: "1px solid var(--panel-border)",
                 color: "var(--text)",
                 textDecoration: "none",
               }}
@@ -406,8 +393,8 @@ function LinksSection() {
             type="button"
             className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg cursor-pointer"
             style={{
-              background: "rgba(2, 10, 16, 0.33)",
-              border: "1px dashed rgba(151, 177, 205, 0.22)",
+              background: "var(--panel-muted)",
+              border: "1px dashed var(--panel-border)",
               color: "var(--muted)",
             }}
             onClick={() => setShowForm(true)}
@@ -441,8 +428,8 @@ function LinksSection() {
           <input
             className="rounded px-3 py-2 text-sm flex-1 min-w-[140px]"
             style={{
-              background: "rgba(2, 10, 16, 0.66)",
-              border: "1px solid rgba(151, 177, 205, 0.22)",
+              background: "var(--panel-strong)",
+              border: "1px solid var(--panel-border)",
               color: "var(--text)",
             }}
             placeholder="Title"
@@ -452,8 +439,8 @@ function LinksSection() {
           <input
             className="rounded px-3 py-2 text-sm flex-1 min-w-[140px]"
             style={{
-              background: "rgba(2, 10, 16, 0.66)",
-              border: "1px solid rgba(151, 177, 205, 0.22)",
+              background: "var(--panel-strong)",
+              border: "1px solid var(--panel-border)",
               color: "var(--text)",
             }}
             placeholder="Subtitle (optional)"
@@ -463,8 +450,8 @@ function LinksSection() {
           <input
             className="rounded px-3 py-2 text-sm flex-1 min-w-[200px]"
             style={{
-              background: "rgba(2, 10, 16, 0.66)",
-              border: "1px solid rgba(151, 177, 205, 0.22)",
+              background: "var(--panel-strong)",
+              border: "1px solid var(--panel-border)",
               color: "var(--text)",
             }}
             placeholder="URL"
@@ -629,11 +616,10 @@ function NotesSection() {
   const notes = data?.notes ?? []
 
   return (
-    <section className="panel reveal delay-2">
+    <section className="panel home-secondary-panel">
       <div className="flex items-center justify-between">
         <div>
           <p className="eyebrow">Notes</p>
-          <h2>Post-it Board</h2>
         </div>
         {IS_LOCAL_MODE && (
           <button
@@ -670,8 +656,8 @@ function NotesSection() {
           <textarea
             className="rounded px-3 py-2 text-sm resize-none"
             style={{
-              background: "rgba(2, 10, 16, 0.66)",
-              border: "1px solid rgba(151, 177, 205, 0.22)",
+              background: "var(--panel-strong)",
+              border: "1px solid var(--panel-border)",
               color: "var(--text)",
               minHeight: 80,
             }}
@@ -748,8 +734,8 @@ function NotesSection() {
                     <textarea
                       className="rounded px-2 py-1.5 text-sm resize-none w-full"
                       style={{
-                        background: "rgba(2, 10, 16, 0.66)",
-                        border: "1px solid rgba(151, 177, 205, 0.22)",
+                        background: "var(--panel-strong)",
+                        border: "1px solid var(--panel-border)",
                         color: "var(--text)",
                         minHeight: 80,
                       }}

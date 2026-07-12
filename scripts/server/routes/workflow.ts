@@ -30,6 +30,7 @@ import {
 } from "../runtime/index.js";
 import { loadStoryDependencies } from "../epics/index.js";
 import { agentsDir, artifactsRoot } from "../paths.js";
+import { loadSprintOverview } from "../sprint/index.js";
 import {
   type PlanningArtifactKind,
   listArtifactFiles,
@@ -316,9 +317,15 @@ export async function buildWorkflowStepDetailPayload(
 }
 
 const MAX_CUSTOM_PROMPT_LENGTH = 10_000;
-const EXCLUSIVE_SKILLS = new Set(["bmad-dev-story", "bmad-code-review"]);
+const EXCLUSIVE_SKILLS = new Set([
+  "bmad-quick-dev",
+  "bmad-dev-story",
+  "bmad-code-review",
+]);
 const STORY_SLUG_REGEX = /\b(\d+-\d+-[a-z0-9][a-z0-9-]*)\b/i;
+const STORY_LABEL_REGEX = /\bstory\s+(\d+)\.(\d+)\b/i;
 const STORY_TARGET_SKILLS = new Set([
+  "bmad-quick-dev",
   "bmad-create-story",
   "bmad-dev-story",
   "bmad-code-review",
@@ -331,7 +338,10 @@ const PROJECT_SCAN_BOUNDARY_INSTRUCTIONS = [
   "- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.",
 ].join("\n");
 
-function inferStoryIdFromPrompt(skill: string, prompt: string | null): string | null {
+async function inferStoryIdFromPrompt(
+  skill: string,
+  prompt: string | null,
+): Promise<string | null> {
   if (!prompt || !STORY_TARGET_SKILLS.has(skill)) {
     return null;
   }
@@ -343,7 +353,19 @@ function inferStoryIdFromPrompt(skill: string, prompt: string | null): string | 
   }
 
   const slugMatch = prompt.match(STORY_SLUG_REGEX);
-  return slugMatch?.[1]?.toLowerCase() ?? null;
+  if (slugMatch?.[1]) {
+    return slugMatch[1].toLowerCase();
+  }
+
+  const labelMatch = prompt.match(STORY_LABEL_REGEX);
+  if (!labelMatch) {
+    return null;
+  }
+
+  const targetPrefix = `${labelMatch[1]}-${labelMatch[2]}-`;
+  const analyticsStore = await readAnalyticsStore();
+  const overview = await loadSprintOverview(Object.values(analyticsStore.sessions));
+  return overview.stories.find((story) => story.id.startsWith(targetPrefix))?.id ?? null;
 }
 
 export async function handleWorkflowRoutes(
@@ -491,7 +513,7 @@ export async function handleWorkflowRoutes(
         return true;
       }
 
-      storyId = storyId ?? inferStoryIdFromPrompt(skill, customPrompt);
+      storyId = storyId ?? (await inferStoryIdFromPrompt(skill, customPrompt));
 
       if (requestedModel && !/^[a-zA-Z0-9._:-]+$/.test(requestedModel)) {
         res.writeHead(400, { "Content-Type": "application/json" });

@@ -33,7 +33,7 @@ function DocDetailPage() {
             <Link className="epic-back-link" to="/docs">
               ← Back to Docs
             </Link>
-            <h1 className="text-2xl font-bold mt-4 mb-2" style={{ color: "var(--text)" }}>
+            <h1 className="text-2xl font-bold mt-4 mb-2" style={{ color: "var(--highlight)" }}>
               Document not found
             </h1>
             <p className="subtitle">No document matches the ID: {docId}</p>
@@ -54,7 +54,7 @@ function DocDetailPage() {
           ← Back to Docs
         </Link>
         <p className="eyebrow mt-4">Documentation</p>
-        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>
+        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--highlight)" }}>
           {doc?.name ?? docId}
         </h1>
         {doc?.path ? (

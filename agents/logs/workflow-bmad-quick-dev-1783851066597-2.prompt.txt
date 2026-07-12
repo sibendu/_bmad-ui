@@ -1,0 +1,19 @@
+Previous prompt context:
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-quick-dev 3-3-fetch-user-roles-resolve-allowed-modules-server-side
+Model: gpt-5.5
+Reasoning: medium
+Story: 3-3-fetch-user-roles-resolve-allowed-modules-server-side
+
+Additional instructions:
+Now complete Story 3.3 and 3.4
+
+
+---
+Follow-up instruction:
+i manually ran 'npm run db:generate and npm run db:migrate' and verified in DB; please update stories as done

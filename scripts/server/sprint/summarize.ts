@@ -150,6 +150,19 @@ export function deriveStoryStepStateFromStatus(
 	return "not-started";
 }
 
+function sessionMatchesStoryWorkflowStep(
+	sessionSkill: string,
+	stepSkill: StoryWorkflowStepSkill,
+): boolean {
+	if (stepSkill === "bmad-dev-story") {
+		return (
+			sessionSkill === "bmad-dev-story" || sessionSkill === "bmad-quick-dev"
+		);
+	}
+
+	return sessionSkill === stepSkill;
+}
+
 export function summarizeSprintFromEpics(
 	epicsContent: string,
 	sessions: SprintSessionRef[],
@@ -168,6 +181,10 @@ export function summarizeSprintFromEpics(
 
 	for (const line of epicsContent.split("\n")) {
 		const raw = line.trim();
+		if (raw === "---" || (raw.startsWith("## ") && !raw.startsWith("### Story "))) {
+			currentStoryId = null;
+		}
+
 		const epicNameMatch = raw.match(EPICS_EPIC_HEADING_WITH_NAME_REGEX);
 		if (epicNameMatch) {
 			const epicNumber = Number(epicNameMatch[1]);
@@ -246,7 +263,8 @@ export function summarizeSprintFromEpics(
 				const history = sessions
 					.filter(
 						(session) =>
-							session.storyId === story.id && session.skill === step.skill,
+							session.storyId === story.id &&
+							sessionMatchesStoryWorkflowStep(session.skill, step.skill),
 					)
 					.filter((session) => session.status !== "planned")
 					.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
@@ -705,7 +723,8 @@ export function summarizeSprint(
 				const history = sessions
 					.filter(
 						(session) =>
-							session.storyId === story.id && session.skill === step.skill,
+							session.storyId === story.id &&
+							sessionMatchesStoryWorkflowStep(session.skill, step.skill),
 					)
 					.filter((session) => session.status !== "planned")
 					.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));

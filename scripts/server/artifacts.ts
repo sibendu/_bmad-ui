@@ -74,7 +74,7 @@ function scorePlanningArtifact(
   kind: PlanningArtifactKind,
 ): number {
   const relativePath = artifact.relativePath.toLowerCase();
-  const fileName = path.posix.basename(relativePath);
+  const fileName = path.posix.basename(relativePath).toLowerCase();
   const isTopLevel = !relativePath.includes("/");
   const isMarkdown = fileName.endsWith(".md");
 

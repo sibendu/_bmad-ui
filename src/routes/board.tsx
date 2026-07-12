@@ -117,8 +117,7 @@ function BoardPage() {
   return (
     <main className="screen">
       <section className="panel reveal" style={{ marginBottom: "1.5rem" }}>
-        <p className="eyebrow">Develop &amp; Deliver</p>
-        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>
+        <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--highlight)" }}>
           Sprint Board
         </h1>
         <div className="flex items-center justify-between">
@@ -160,12 +159,13 @@ function BoardPage() {
                 <tr
                   key={`epic-${String(epicNum)}`}
                   onClick={() => toggleEpic(epicNum)}
+                  className="board-epic-row"
                   style={{ cursor: "pointer" }}
                 >
                   <td
                     colSpan={2}
                     style={{
-                      background: "rgba(2, 10, 16, 0.44)",
+                      background: "var(--panel-soft)",
                       borderBottom: "1px solid var(--panel-border)",
                       padding: "0.6rem 0.75rem",
                     }}
@@ -200,7 +200,7 @@ function BoardPage() {
                         style={{
                           fontSize: "0.75rem",
                           color: "var(--muted)",
-                          background: "rgba(151, 177, 205, 0.12)",
+                          background: "color-mix(in srgb, var(--panel-muted) 90%, transparent)",
                           borderRadius: "9999px",
                           padding: "0.05rem 0.5rem",
                           fontWeight: 600,
@@ -213,7 +213,7 @@ function BoardPage() {
                   </td>
                   <td
                     style={{
-                      background: "rgba(2, 10, 16, 0.44)",
+                      background: "var(--panel-soft)",
                       borderBottom: "1px solid var(--panel-border)",
                     }}
                   >

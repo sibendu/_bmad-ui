@@ -163,7 +163,7 @@ function SectionHeader(props: { title: string; state: WorkflowStepState; stepNum
         >
           {props.stepNumber}
         </span>
-        <h2 style={{ margin: 0, color: "var(--text)" }}>{props.title}</h2>
+        <h2 style={{ margin: 0, color: "var(--highlight)" }}>{props.title}</h2>
       </div>
       <StatusBadge status={props.state} />
     </div>

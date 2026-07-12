@@ -252,10 +252,12 @@ function PrepareStoryPage() {
         {contentSource ? (
           <div style={{ padding: "0.5rem 0" }}>
             {config.contentKey === "planning" && data?.planning ? (
-              <h2 style={{ color: "var(--text)", marginBottom: "1rem" }}>{data.planning.title}</h2>
+              <h2 style={{ color: "var(--highlight)", marginBottom: "1rem" }}>
+                {data.planning.title}
+              </h2>
             ) : config.contentKey === "implementation" && data?.implementation ? (
               <div style={{ marginBottom: "1rem" }}>
-                <h2 style={{ color: "var(--text)", marginBottom: "0.25rem" }}>
+                <h2 style={{ color: "var(--highlight)", marginBottom: "0.25rem" }}>
                   Implementation Specification
                 </h2>
                 <span className="subtitle" style={{ fontSize: "0.8rem" }}>

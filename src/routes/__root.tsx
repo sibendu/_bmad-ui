@@ -1,12 +1,19 @@
 import { useQuery } from "@tanstack/react-query"
 import { createRootRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   AVAILABLE_MODELS,
   DEFAULT_MODEL,
   getDefaultReasoningEffort,
   getReasoningConfigForModel,
 } from "../../model-config"
+import {
+  APP_TITLE,
+  DEFAULT_THEME_MODE,
+  THEME_STORAGE_KEY,
+  UI_THEME_TOKENS,
+  type UiThemeMode,
+} from "../../ui-config"
 import { apiUrl, IS_LOCAL_MODE, PROD_DISABLED_TITLE } from "../lib/mode"
 import type { AnalyticsResponse, SessionAnalytics } from "../types"
 
@@ -131,7 +138,7 @@ function NewChatFlyout(props: { open: boolean; onClose: () => void }) {
             const data = (await response.json()) as { error?: string }
             if (data.error) errorMessage = data.error
           } catch (_parseError) {
-            // non-JSON response — use status code message
+            // non-JSON response - use status code message
           }
           throw new Error(errorMessage)
         }
@@ -163,93 +170,123 @@ function NewChatFlyout(props: { open: boolean; onClose: () => void }) {
   if (!open) return null
 
   return (
-    <div aria-label="New Chat" className="new-chat-flyout" id="new-chat-flyout" role="dialog">
-      <div className="new-chat-header">
-        <span className="new-chat-title">New Chat</span>
-        <button
-          aria-label="Close new chat panel"
-          className="new-chat-close"
-          onClick={onClose}
-          title="Close"
-          type="button"
-        >
-          ✕
-        </button>
+    <div
+      aria-hidden={!open}
+      className="new-chat-modal"
+      id="new-chat-flyout"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        aria-label="New Chat"
+        aria-modal="true"
+        className="new-chat-flyout"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+      >
+        <div className="new-chat-header">
+          <div>
+            <span className="new-chat-title">Chat</span>
+            <p className="new-chat-subtitle">
+              Start a BMAD session with room for longer instructions and future controls.
+            </p>
+          </div>
+          <button
+            aria-label="Close new chat panel"
+            className="new-chat-close"
+            onClick={onClose}
+            title="Close"
+            type="button"
+          >
+            x
+          </button>
+        </div>
+        <form className="new-chat-form" onSubmit={(e) => void handleSubmit(e)}>
+          <div className="new-chat-grid">
+            <div>
+              <label className="new-chat-label" htmlFor="new-chat-skill">
+                Skill
+              </label>
+              <select
+                className="new-chat-input"
+                disabled={sending}
+                id="new-chat-skill"
+                onChange={(e) => setSkill(e.target.value)}
+                value={skill}
+              >
+                {AVAILABLE_SKILLS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="new-chat-label" htmlFor="new-chat-model">
+                Model
+              </label>
+              <select
+                className="new-chat-input"
+                disabled={sending}
+                id="new-chat-model"
+                onChange={(e) => {
+                  const nextModel = e.target.value
+                  setModel(nextModel)
+                  setReasoningEffort(getDefaultReasoningEffort(nextModel) ?? "")
+                }}
+                value={model}
+              >
+                {AVAILABLE_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {reasoningConfig ? (
+              <div>
+                <label className="new-chat-label" htmlFor="new-chat-reasoning-effort">
+                  Reasoning
+                </label>
+                <select
+                  className="new-chat-input"
+                  disabled={sending}
+                  id="new-chat-reasoning-effort"
+                  onChange={(e) => setReasoningEffort(e.target.value)}
+                  value={reasoningEffort}
+                >
+                  {reasoningConfig.effortLevels.map((effort) => (
+                    <option key={effort.id} value={effort.id}>
+                      {effort.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
+          <label className="new-chat-label" htmlFor="new-chat-prompt">
+            Prompt <span className="new-chat-optional">(optional)</span>
+          </label>
+          <textarea
+            className="new-chat-textarea"
+            disabled={sending}
+            id="new-chat-prompt"
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Describe the task, story, bug, implementation goal, or any other instructions for this run..."
+            rows={12}
+            value={prompt}
+          />
+          {error ? <p className="new-chat-error">{error}</p> : null}
+          <div className="new-chat-actions">
+            <button className="ghost" onClick={onClose} type="button">
+              Cancel
+            </button>
+            <button className="cta new-chat-submit" disabled={sending} type="submit">
+              {sending ? "Starting..." : "Start Session"}
+            </button>
+          </div>
+        </form>
       </div>
-      <form className="new-chat-form" onSubmit={(e) => void handleSubmit(e)}>
-        <label className="new-chat-label" htmlFor="new-chat-skill">
-          Skill
-        </label>
-        <select
-          className="new-chat-input"
-          disabled={sending}
-          id="new-chat-skill"
-          onChange={(e) => setSkill(e.target.value)}
-          value={skill}
-        >
-          {AVAILABLE_SKILLS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label className="new-chat-label" htmlFor="new-chat-model">
-          Model
-        </label>
-        <select
-          className="new-chat-input"
-          disabled={sending}
-          id="new-chat-model"
-          onChange={(e) => {
-            const nextModel = e.target.value
-            setModel(nextModel)
-            setReasoningEffort(getDefaultReasoningEffort(nextModel) ?? "")
-          }}
-          value={model}
-        >
-          {AVAILABLE_MODELS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        {reasoningConfig ? (
-          <>
-            <label className="new-chat-label" htmlFor="new-chat-reasoning-effort">
-              Reasoning
-            </label>
-            <select
-              className="new-chat-input"
-              disabled={sending}
-              id="new-chat-reasoning-effort"
-              onChange={(e) => setReasoningEffort(e.target.value)}
-              value={reasoningEffort}
-            >
-              {reasoningConfig.effortLevels.map((effort) => (
-                <option key={effort.id} value={effort.id}>
-                  {effort.label}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : null}
-        <label className="new-chat-label" htmlFor="new-chat-prompt">
-          Prompt <span className="new-chat-optional">(optional)</span>
-        </label>
-        <textarea
-          className="new-chat-textarea"
-          disabled={sending}
-          id="new-chat-prompt"
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Custom prompt text..."
-          rows={5}
-          value={prompt}
-        />
-        {error ? <p className="new-chat-error">{error}</p> : null}
-        <button className="cta new-chat-submit" disabled={sending} type="submit">
-          {sending ? "Starting..." : "Run"}
-        </button>
-      </form>
     </div>
   )
 }
@@ -274,6 +311,23 @@ function RootLayout() {
     currentPath.startsWith("/session/") ||
     currentPath.startsWith("/analytics")
   const [chatOpen, setChatOpen] = useState(false)
+  const isChatActive = chatOpen
+  const [themeMode, setThemeMode] = useState<UiThemeMode>(() => {
+    if (typeof window === "undefined") return DEFAULT_THEME_MODE
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return stored === "light" || stored === "dark" ? stored : DEFAULT_THEME_MODE
+  })
+
+  useEffect(() => {
+    document.title = APP_TITLE
+    const root = document.documentElement
+    root.setAttribute("data-theme", themeMode)
+    const tokens = UI_THEME_TOKENS[themeMode]
+    for (const [name, value] of Object.entries(tokens)) {
+      root.style.setProperty(name, value)
+    }
+    window.localStorage.setItem(THEME_STORAGE_KEY, themeMode)
+  }, [themeMode])
 
   const { data: sessionsData, isLoading: isSessionsLoading } = useQuery<SessionAnalytics[]>({
     queryKey: ["sidebar-sessions"],
@@ -298,7 +352,7 @@ function RootLayout() {
       <aside className="app-sidebar">
         <div className="sidebar-brand">
           <Link to="/" className="sidebar-title-link">
-            <h1 className="sidebar-title">BMAD UI</h1>
+            <h1 className="sidebar-title">{APP_TITLE}</h1>
           </Link>
         </div>
         <nav aria-label="Main navigation" className="sidebar-nav">
@@ -392,6 +446,18 @@ function RootLayout() {
             ))}
           </div>
 
+          {IS_LOCAL_MODE ? (
+            <button
+              aria-controls="new-chat-flyout"
+              aria-expanded={chatOpen}
+              className={`sidebar-link sidebar-link-section sidebar-link-button ${isChatActive ? "is-section-active" : ""}`}
+              onClick={() => setChatOpen((prev) => !prev)}
+              type="button"
+            >
+              Chat
+            </button>
+          ) : null}
+
           <div className="sidebar-spacer" />
 
           {!IS_LOCAL_MODE ? (
@@ -403,25 +469,24 @@ function RootLayout() {
             </div>
           ) : null}
 
-          {IS_LOCAL_MODE ? (
-            <button
-              aria-controls="new-chat-flyout"
-              aria-expanded={chatOpen}
-              className="sidebar-link new-chat-trigger"
-              onClick={() => setChatOpen((prev) => !prev)}
-              type="button"
-            >
-              + New Chat
-            </button>
-          ) : null}
         </nav>
-
-        {IS_LOCAL_MODE ? (
-          <NewChatFlyout open={chatOpen} onClose={() => setChatOpen(false)} />
-        ) : null}
       </aside>
 
       <div className="app-content">
+        <div className="app-topbar">
+          <button
+            aria-label={themeMode === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            className="ghost theme-toggle"
+            onClick={() => setThemeMode((current) => (current === "dark" ? "light" : "dark"))}
+            title={themeMode === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            type="button"
+          >
+            <span className="theme-toggle-icon" aria-hidden="true">
+              {themeMode === "dark" ? "☀" : "☾"}
+            </span>
+          </button>
+        </div>
+        {IS_LOCAL_MODE ? <NewChatFlyout open={chatOpen} onClose={() => setChatOpen(false)} /> : null}
         <Outlet />
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { listArtifactFiles } from "../artifacts.js";
 import { agentsDir, projectRoot, sprintStatusFile, uiProjectStateDir } from "../paths.js";
 import { buildMode, runtimeLogsDir, runtimeStatePath, type RuntimeSession, type RuntimeState } from "../runtime/index.js";
 import { SPRINT_STORY_STATUS_REGEX } from "../sprint/index.js";
@@ -119,6 +120,151 @@ export function inferStoryIdFromLogFilename(
 	}
 
 	return null;
+}
+
+function findStoryIdByPrefix(
+	value: string,
+	sprintStoryIds: string[],
+): string | null {
+	const normalized = value.trim().toLowerCase();
+	if (!normalized) {
+		return null;
+	}
+	const exact = sprintStoryIds.find((id) => id.toLowerCase() === normalized);
+	if (exact) {
+		return exact;
+	}
+	return (
+		sprintStoryIds.find((id) => id.toLowerCase().startsWith(`${normalized}-`)) ?? null
+	);
+}
+
+export function inferStoryIdFromText(
+	text: string,
+	sprintStoryIds: string[],
+): string | null {
+	if (sprintStoryIds.length === 0) {
+		return null;
+	}
+	const fullIdMatch = text.match(/\b(\d+-\d+-[a-z0-9-]+)\b/i);
+	if (fullIdMatch) {
+		return findStoryIdByPrefix(fullIdMatch[1], sprintStoryIds);
+	}
+
+	const ticketMatch = text.match(/\bstory\s+(\d+)\.(\d+)\b/i);
+	if (ticketMatch) {
+		return findStoryIdByPrefix(`${ticketMatch[1]}-${ticketMatch[2]}`, sprintStoryIds);
+	}
+
+	const slashSkillMatch = text.match(/\/bmad-(?:quick-dev|code-review|dev-story)\s+([^\r\n]+)/i);
+	if (slashSkillMatch) {
+		const candidate = slashSkillMatch[1].trim().split(/\s+/)[0];
+		return findStoryIdByPrefix(candidate, sprintStoryIds);
+	}
+
+	return null;
+}
+
+function candidatePromptPaths(sessionId: string, storedPromptPath?: string | null): string[] {
+	const paths = [storedPromptPath, path.join(runtimeLogsDir, `${sessionId}.prompt.txt`)].filter(
+		(value): value is string => typeof value === "string" && value.length > 0,
+	);
+	return Array.from(new Set(paths));
+}
+
+async function inferStoryIdForSession(
+	sessionId: string,
+	sprintStoryIds: string[],
+	storedPromptPath?: string | null,
+	userMessages?: Array<{ text: string }>,
+): Promise<string | null> {
+	for (const userMessage of userMessages ?? []) {
+		const inferred = inferStoryIdFromText(userMessage.text, sprintStoryIds);
+		if (inferred) {
+			return inferred;
+		}
+	}
+
+	for (const promptPath of candidatePromptPaths(sessionId, storedPromptPath)) {
+		if (!existsSync(promptPath)) {
+			continue;
+		}
+		try {
+			const promptContent = await readFile(promptPath, "utf8");
+			const inferred = inferStoryIdFromText(promptContent, sprintStoryIds);
+			if (inferred) {
+				return inferred;
+			}
+		} catch {
+			// ignore
+		}
+	}
+
+	return null;
+}
+
+async function loadKnownStoryIds(): Promise<string[]> {
+	const seen = new Set<string>();
+
+	const addStoryId = (storyId: string) => {
+		if (storyId) {
+			seen.add(storyId);
+		}
+	};
+
+	try {
+		const artifactFiles = await listArtifactFiles("implementation-artifacts");
+		for (const storyId of artifactFiles
+			.map((file) => path.posix.basename(file.relativePath))
+			.filter((fileName) => /^\d+-\d+-.*\.md$/i.test(fileName))
+			.map((fileName) => fileName.replace(/\.md$/i, ""))) {
+			addStoryId(storyId);
+		}
+	} catch {
+		// ignore
+	}
+
+	try {
+		const planningFiles = await listArtifactFiles("planning-artifacts");
+		const epicCandidates = planningFiles.filter((file) =>
+			file.relativePath.toLowerCase().includes("epic"),
+		);
+		for (const file of epicCandidates) {
+			const content = await readFile(file.absolutePath, "utf8");
+			for (const line of content.split("\n")) {
+				const storyMatch = line
+					.trim()
+					.match(/^###\s+Story\s+(\d+)\.(\d+):\s*(.+)$/i);
+				if (!storyMatch) {
+					continue;
+				}
+				const storyLabel = storyMatch[3]
+					.toLowerCase()
+					.replace(/[^a-z0-9\s-]/g, "")
+					.trim()
+					.replace(/\s+/g, "-")
+					.replace(/-+/g, "-");
+				addStoryId(`${storyMatch[1]}-${storyMatch[2]}-${storyLabel || "story"}`);
+			}
+		}
+	} catch {
+		// ignore
+	}
+
+	try {
+		const sprintContent = await readFile(sprintStatusFile, "utf8");
+		for (const storyId of sprintContent
+			.split("\n")
+			.map((line) => line.trim())
+			.filter((line) => line.match(SPRINT_STORY_STATUS_REGEX))
+			.map((line) => line.split(":")[0].trim())) {
+			addStoryId(storyId);
+		}
+	} catch {
+		// ignore
+	}
+
+	return Array.from(seen).sort((a, b) => a.localeCompare(b));
 }
 
 export async function parseRuntimeStateRobust(): Promise<RuntimeState | null> {
@@ -336,12 +482,11 @@ export async function backfillAnalyticsStore(): Promise<void> {
 	const store = await readAnalyticsStore();
 	let dirty = false;
 
+	const sprintStoryIds = await loadKnownStoryIds();
+
 	// Backfill sessions from runtime-state that have logs but no store entry
 	for (const session of allSessions) {
 		const existing = store.sessions[session.id];
-		if (existing && existing.usage.requests > 0) {
-			continue;
-		}
 		const logPath = candidateLogPaths(session.id, session.logPath).find((p) =>
 			existsSync(p),
 		);
@@ -351,20 +496,33 @@ export async function backfillAnalyticsStore(): Promise<void> {
 		try {
 			const logContent = await readFile(logPath, "utf8");
 			const usage = parseTokenUsageFromLog(logContent);
+			const inferredStoryId =
+				session.storyId ??
+				existing?.storyId ??
+				(await inferStoryIdForSession(
+					session.id,
+					sprintStoryIds,
+					session.promptPath || existing?.promptPath,
+					session.userMessages,
+				));
+			const inferredEpicId =
+				existing?.epicId ?? getEpicIdFromStoryId(inferredStoryId);
 			const hasChanged =
 				!existing ||
 				existing.usage.requests !== usage.requests ||
 				existing.usage.totalTokens !== usage.totalTokens ||
 				existing.usage.tokensIn !== usage.tokensIn ||
 				existing.usage.tokensOut !== usage.tokensOut ||
-				existing.usage.tokensCached !== usage.tokensCached;
+				existing.usage.tokensCached !== usage.tokensCached ||
+				existing.storyId !== inferredStoryId ||
+				existing.epicId !== inferredEpicId;
 			if (!hasChanged) {
 				continue;
 			}
 			store.sessions[session.id] = {
 				sessionId: session.id,
-				storyId: session.storyId,
-				epicId: getEpicIdFromStoryId(session.storyId),
+				storyId: inferredStoryId,
+				epicId: inferredEpicId,
 				skill: session.skill,
 				model: session.model,
 				reasoningEffort: session.reasoningEffort ?? null,
@@ -387,18 +545,6 @@ export async function backfillAnalyticsStore(): Promise<void> {
 	}
 
 	// Backfill orphaned log files not in runtime-state or store
-	let sprintStoryIds: string[] = [];
-	try {
-		const sprintContent = await readFile(sprintStatusFile, "utf8");
-		sprintStoryIds = sprintContent
-			.split("\n")
-			.map((line) => line.trim())
-			.filter((line) => line.match(SPRINT_STORY_STATUS_REGEX))
-			.map((line) => line.split(":")[0].trim());
-	} catch {
-		// ignore
-	}
-
 	let logDirFiles: string[] = [];
 	try {
 		logDirFiles = await readdir(runtimeLogsDir);
@@ -445,20 +591,32 @@ export async function backfillAnalyticsStore(): Promise<void> {
 				existing.usage.tokensIn !== usage.tokensIn ||
 				existing.usage.tokensOut !== usage.tokensOut ||
 				existing.usage.tokensCached !== usage.tokensCached;
-			if (!hasChanged) {
-				continue;
-			}
-			const storyId = inferStoryIdFromLogFilename(
+			const inferredPromptStoryId = await inferStoryIdForSession(
 				sessionId,
 				sprintStoryIds,
-				ANALYTICS_OLD_STYLE_SESSION_REGEX,
-				ANALYTICS_EPIC_SESSION_REGEX,
+				existing?.promptPath,
+				existing?.userMessages,
 			);
+			const storyId =
+				existing?.storyId ??
+				inferredPromptStoryId ??
+				inferStoryIdFromLogFilename(
+					sessionId,
+					sprintStoryIds,
+					ANALYTICS_OLD_STYLE_SESSION_REGEX,
+					ANALYTICS_EPIC_SESSION_REGEX,
+				);
+			const epicId = existing?.epicId ?? getEpicIdFromStoryId(storyId);
+			if (!hasChanged) {
+				if (existing?.storyId === storyId && existing?.epicId === epicId) {
+					continue;
+				}
+			}
 			store.sessions[sessionId] = {
 				...existing,
 				sessionId,
 				storyId: existing?.storyId ?? storyId,
-				epicId: existing?.epicId ?? getEpicIdFromStoryId(storyId),
+				epicId,
 				skill:
 					existing?.skill && !existing.skill.startsWith("workflow-")
 						? existing.skill

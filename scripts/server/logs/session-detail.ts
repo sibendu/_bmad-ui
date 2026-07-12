@@ -173,8 +173,15 @@ export async function getCompletedSessionSummary(
 	storyId: string,
 	skill: StoryWorkflowStepSkill,
 ): Promise<string | null> {
+	const matchingSkills =
+		skill === "bmad-dev-story"
+			? new Set(["bmad-dev-story", "bmad-quick-dev"])
+			: new Set([skill]);
 	const latest = sessions
-		.filter((session) => session.storyId === storyId && session.skill === skill)
+		.filter(
+			(session) =>
+				session.storyId === storyId && matchingSkills.has(session.skill),
+		)
 		.filter((session) => session.status === "completed")
 		.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0];
 
