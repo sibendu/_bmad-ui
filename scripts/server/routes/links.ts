@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import {
@@ -70,6 +71,7 @@ export async function handleLinksRoutes(
         links = parseSimpleYamlList(raw, "links") as LinkItem[];
       }
       links.push({ title, subtitle: subtitle || "", url, icon: icon || "link" });
+      await mkdir(path.dirname(linksFile), { recursive: true });
       await writeFile(linksFile, serializeLinksYaml(links), "utf8");
       res.writeHead(201, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ links }));
@@ -100,6 +102,7 @@ export async function handleLinksRoutes(
       if (subtitle !== undefined) links[index].subtitle = subtitle;
       if (url !== undefined) links[index].url = url;
       if (icon !== undefined) links[index].icon = icon;
+      await mkdir(path.dirname(linksFile), { recursive: true });
       await writeFile(linksFile, serializeLinksYaml(links), "utf8");
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ links }));
@@ -132,6 +135,7 @@ export async function handleLinksRoutes(
         return true;
       }
       links.splice(index, 1);
+      await mkdir(path.dirname(linksFile), { recursive: true });
       await writeFile(linksFile, serializeLinksYaml(links), "utf8");
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ links }));

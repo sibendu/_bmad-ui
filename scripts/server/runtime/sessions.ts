@@ -4,6 +4,7 @@ import { writeFile } from "node:fs/promises";
 import process from "node:process";
 import { promisify } from "node:util";
 import { projectRoot } from "../paths.js";
+import { buildLogLinesFromCodexExecEvent, localEventsPathFromLogPath } from "../logs/events.js";
 import {
 	buildReasoningCommandArgs,
 	getReasoningParameterName,
@@ -227,13 +228,35 @@ export function buildAgentCommand(
 	const reasoningArgs = buildReasoningCommandArgs(model, reasoningEffort);
 	const reasoningParamName = getReasoningParameterName(model);
 
-	return template
+	const command = template
 		.replaceAll("{model}", model)
 		.replaceAll("{reasoningArgs}", reasoningArgs)
 		.replaceAll("{reasoningParamName}", reasoningParamName)
 		.replaceAll("{reasoningEffort}", reasoningEffort ?? "")
 		.replaceAll("{projectRoot}", projectRoot)
 		.replaceAll("{promptFile}", `${promptFilePath}`);
+
+	return injectCodexJsonFlag(command);
+}
+
+function isCodexExecCommand(command: string): boolean {
+	return /\bcodex(?:\.cmd)?\b/i.test(command) && /\bexec\b/i.test(command);
+}
+
+function injectCodexJsonFlag(command: string): string {
+	if (!isCodexExecCommand(command) || /\s--json(?:\s|$)/.test(command)) {
+		return command;
+	}
+
+	if (/\s-\s+\^<\s+/.test(command)) {
+		return command.replace(/\s-\s+\^<\s+/, " --json - ^< ");
+	}
+
+	if (/\s-\s+<\s+/.test(command)) {
+		return command.replace(/\s-\s+<\s+/, " --json - < ");
+	}
+
+	return `${command} --json`;
 }
 
 // TODO Story 11.5: replace local type alias with import from ../analytics
@@ -264,6 +287,13 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 		shell: true,
 		env: process.env,
 	});
+	const codexEventsPath = localEventsPathFromLogPath(session.logPath);
+	const captureCodexJson = isCodexExecCommand(session.command) && Boolean(codexEventsPath);
+	let stdoutBuffer = "";
+	const startedCommandIds = new Set<string>();
+	if (captureCodexJson && codexEventsPath) {
+		await writeFile(codexEventsPath, "", "utf8");
+	}
 	// Only set runningProcess if nothing is currently tracked (legacy single-
 	// process APIs: stdin forwarding and /kill). With parallel sessions the
 	// first started process is the one that "owns" those APIs.
@@ -275,10 +305,69 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 	runningSessionProcesses.set(session.id, stageProcess);
 
 	stageProcess.stdout?.on("data", async (chunk: Buffer | string) => {
-		await writeFile(session.logPath, chunk.toString(), {
-			encoding: "utf8",
-			flag: "a",
-		});
+		const text = chunk.toString();
+
+		if (!captureCodexJson || !codexEventsPath) {
+			await writeFile(session.logPath, text, {
+				encoding: "utf8",
+				flag: "a",
+			});
+			return;
+		}
+
+		stdoutBuffer += text;
+		let newlineIndex = stdoutBuffer.indexOf("\n");
+		while (newlineIndex >= 0) {
+			const rawLine = stdoutBuffer.slice(0, newlineIndex);
+			stdoutBuffer = stdoutBuffer.slice(newlineIndex + 1);
+			const line = rawLine.replace(/\r$/, "");
+
+			if (line.trim().length === 0) {
+				newlineIndex = stdoutBuffer.indexOf("\n");
+				continue;
+			}
+
+			let parsed: Record<string, unknown> | null = null;
+			try {
+				parsed = JSON.parse(line) as Record<string, unknown>;
+			} catch {
+				parsed = null;
+			}
+
+			if (parsed && typeof parsed.type === "string") {
+				const item =
+					parsed.item && typeof parsed.item === "object"
+						? (parsed.item as Record<string, unknown>)
+						: null;
+				const itemId = typeof item?.id === "string" ? item.id : "";
+				const eventType = parsed.type;
+				const itemType = typeof item?.type === "string" ? item.type : "";
+				if (eventType === "item.started" && itemType === "command_execution" && itemId) {
+					startedCommandIds.add(itemId);
+				}
+				await writeFile(codexEventsPath, `${line}\n`, {
+					encoding: "utf8",
+					flag: "a",
+				});
+				const renderedLines = buildLogLinesFromCodexExecEvent(parsed, {
+					includeCommandStartOnCompletion:
+						!(eventType === "item.completed" && itemType === "command_execution" && itemId && startedCommandIds.has(itemId)),
+				});
+				if (renderedLines.length > 0) {
+					await writeFile(session.logPath, `${renderedLines.join("\n")}\n`, {
+						encoding: "utf8",
+						flag: "a",
+					});
+				}
+			} else {
+				await writeFile(session.logPath, `${line}\n`, {
+					encoding: "utf8",
+					flag: "a",
+				});
+			}
+
+			newlineIndex = stdoutBuffer.indexOf("\n");
+		}
 	});
 
 	stageProcess.stderr?.on("data", async (chunk: Buffer | string) => {
@@ -289,6 +378,13 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 	});
 
 	stageProcess.on("close", async (code: number | null) => {
+		if (captureCodexJson && stdoutBuffer.trim().length > 0) {
+			await writeFile(session.logPath, `${stdoutBuffer}\n`, {
+				encoding: "utf8",
+				flag: "a",
+			});
+			stdoutBuffer = "";
+		}
 		const isCancelled = session.status === "cancelled";
 		session.exitCode = session.exitCode ?? code ?? null;
 		if (!isCancelled) {

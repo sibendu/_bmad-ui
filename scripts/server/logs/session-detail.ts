@@ -6,7 +6,7 @@ import type { RuntimeSession } from "../runtime/index.js";
 import { buildMode, runningSessionProcesses } from "../runtime/index.js";
 import type { StoryWorkflowStepSkill, WorkflowStepState } from "../sprint/index.js";
 import type { SessionAnalyticsData } from "../analytics/index.js";
-import { buildCleanLogContent, stripAnsi } from "./events.js";
+import { buildCleanLogContent, localEventsPathFromLogPath, stripAnsi } from "./events.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -274,8 +274,14 @@ export async function buildSessionDetailPayload(
 	sessionId: string,
 	deps: BuildSessionDetailDeps,
 ): Promise<SessionDetailResponse | null> {
-	const store = await deps.readAnalyticsStore();
-	await deps.markZombiesFailed(Object.values(store.sessions), deps.upsertSession);
+	let store = await deps.readAnalyticsStore();
+	const mutated = await deps.markZombiesFailed(
+		Object.values(store.sessions),
+		deps.upsertSession,
+	);
+	if (mutated) {
+		store = await deps.readAnalyticsStore();
+	}
 	const analyticsEntry = store.sessions[sessionId] || null;
 	if (!analyticsEntry) {
 		return null;
@@ -290,6 +296,7 @@ export async function buildSessionDetailPayload(
 		session.id,
 		session.userMessages || [],
 		fallbackLog,
+		localEventsPathFromLogPath(session.logPath),
 	);
 	const promptContent = await readOptionalTextFile(session.promptPath);
 	const visibleLogContent = logContent ? truncateSessionLogContent(logContent) : null;

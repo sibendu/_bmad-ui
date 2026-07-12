@@ -4,6 +4,9 @@
 export type AgentSession = {
   session_id?: string
   storyId?: string | null
+  projectRoot?: string | null
+  projectStateDir?: string | null
+  cwd?: string | null
   tool: string
   model: string
   premium: boolean
@@ -43,6 +46,9 @@ export type SessionAnalyticsData = {
   promptPath?: string | null
   command?: string | null
   worktreePath?: string | null
+  projectRoot?: string | null
+  projectStateDir?: string | null
+  cwd?: string | null
   exitCode?: number | null
   error?: string | null
   userMessages?: Array<{ id: string; text: string; sentAt: string }>
@@ -300,6 +306,50 @@ function stripAnsi(value: string): string {
     cleaned += current
   }
   return cleaned
+}
+
+export function parseTokenUsageFromCodexEvents(rawEventsContent: string): TokenUsageData {
+  const lines = rawEventsContent.split("\n").filter((line) => line.trim().length > 0)
+
+  let requests = 0
+  let tokensIn = 0
+  let tokensOut = 0
+  let tokensCached = 0
+
+  for (const line of lines) {
+    let event: Record<string, unknown>
+    try {
+      event = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      continue
+    }
+
+    if (event.type !== "turn.completed") {
+      continue
+    }
+
+    const usage =
+      event.usage && typeof event.usage === "object"
+        ? (event.usage as Record<string, unknown>)
+        : null
+    if (!usage) {
+      continue
+    }
+
+    requests += 1
+    tokensIn += typeof usage.input_tokens === "number" ? usage.input_tokens : 0
+    tokensOut += typeof usage.output_tokens === "number" ? usage.output_tokens : 0
+    tokensCached +=
+      typeof usage.cached_input_tokens === "number" ? usage.cached_input_tokens : 0
+  }
+
+  return {
+    requests,
+    tokensIn,
+    tokensOut,
+    tokensCached,
+    totalTokens: tokensIn + tokensOut,
+  }
 }
 
 export function parseTokenUsageFromLog(rawLogContent: string): TokenUsageData {

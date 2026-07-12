@@ -5,11 +5,13 @@ import {
   buildAnalyticsPayload,
   generateQualityConfigYaml,
   readAnalyticsStore,
+  upsertAnalyticsSession,
 } from "../analytics/index.js";
 import {
   buildLogFromEvents,
   findAllCliEventsJsonl,
 } from "../logs/index.js";
+import { markZombieAnalyticsSessionsFailed } from "../runtime/index.js";
 
 export async function handleAnalyticsRoutes(
   requestUrl: URL,
@@ -18,6 +20,11 @@ export async function handleAnalyticsRoutes(
 ): Promise<boolean> {
   if (requestUrl.pathname === "/api/analytics" && req.method === "GET") {
     try {
+      const store = await readAnalyticsStore();
+      await markZombieAnalyticsSessionsFailed(
+        Object.values(store.sessions),
+        upsertAnalyticsSession,
+      );
       const payload = await buildAnalyticsPayload();
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(payload));
@@ -30,6 +37,11 @@ export async function handleAnalyticsRoutes(
 
   if (requestUrl.pathname === "/api/analytics/quality-config" && req.method === "GET") {
     try {
+      const store = await readAnalyticsStore();
+      await markZombieAnalyticsSessionsFailed(
+        Object.values(store.sessions),
+        upsertAnalyticsSession,
+      );
       const payload = await buildAnalyticsPayload();
       const qualityConfig = generateQualityConfigYaml(payload);
       res.writeHead(200, { "Content-Type": "application/json" });

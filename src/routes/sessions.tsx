@@ -45,6 +45,10 @@ function formatDuration(startedAt: string | null, endedAt: string | null): strin
   return `${hours}h ${remainingMinutes}m`
 }
 
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat().format(value)
+}
+
 function SessionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>(() => {
     try {
@@ -157,6 +161,9 @@ function SessionsPage() {
                 <th>Story</th>
                 <th>Status</th>
                 <th>Outcome</th>
+                <th className="num-col">Input</th>
+                <th className="num-col">Output</th>
+                <th className="num-col">Total</th>
                 <th>Started</th>
                 <th>Duration</th>
               </tr>
@@ -191,7 +198,24 @@ function SessionsPage() {
                     <StatusBadge status={session.status} />
                   </td>
                   <td>
-                    <span className="mono muted">{session.outcome ?? "—"}</span>
+                    <span className="mono muted">{session.outcome ?? "-"}</span>
+                  </td>
+                  <td className="num-col">
+                    <span className="mono muted">
+                      {session.usage.tokensIn > 0 ? formatNumber(session.usage.tokensIn) : "-"}
+                    </span>
+                  </td>
+                  <td className="num-col">
+                    <span className="mono muted">
+                      {session.usage.tokensOut > 0 ? formatNumber(session.usage.tokensOut) : "-"}
+                    </span>
+                  </td>
+                  <td className="num-col">
+                    <span className="mono muted">
+                      {session.usage.totalTokens > 0
+                        ? formatNumber(session.usage.totalTokens)
+                        : "-"}
+                    </span>
                   </td>
                   <td className="muted">{formatDate(session.startedAt)}</td>
                   <td className="muted">{formatDuration(session.startedAt, session.endedAt)}</td>

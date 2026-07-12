@@ -41,9 +41,19 @@ Command template used when the UI launches an agent session. Supported placehold
 - `{projectRoot}`
 - `{promptFile}`
 
+When this template uses `codex exec`, the dashboard now auto-enables structured `--json` telemetry capture for live sessions. Human-readable session logs are still preserved in the UI, while token analytics are sourced from the structured Codex event stream.
+
 `BMAD_UI_PROJECT_STATE_DIR`
 
-Optional. Overrides where UI state is stored. By default, state is stored in this `_bmad-ui` folder under `agents/` and `artifacts/`.
+Optional. Overrides the base directory where UI state is stored.
+
+State is now automatically scoped per tracked project using `BMAD_PROJECT_ROOT`, so sessions, logs, notes, links, and dependency overrides are stored under a derived folder like:
+
+```text
+<BMAD_UI_PROJECT_STATE_DIR>\projects\<derived-project-key>\
+```
+
+If omitted, the base directory defaults to this `_bmad-ui` folder.
 
 ## Documentation Folders
 

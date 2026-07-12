@@ -14,7 +14,8 @@
  *   node scripts/sync-sessions.mjs --once    # one-shot backfill and exit
  */
 
-import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -27,11 +28,24 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const UI_APP_ROOT = resolve(__dirname, "..");
 const DEFAULT_PROJECT_ROOT = resolve(UI_APP_ROOT, "..");
 const PROJECT_ROOT = resolve(process.env.BMAD_PROJECT_ROOT || DEFAULT_PROJECT_ROOT);
-const UI_PROJECT_STATE_DIR = resolve(
+const UI_PROJECT_STATE_BASE_DIR = resolve(
 	process.env.BMAD_UI_PROJECT_STATE_DIR || UI_APP_ROOT,
 );
+const NORMALIZED_PROJECT_ROOT = normalizeForStateKey(PROJECT_ROOT);
+const PROJECT_STATE_KEY = buildProjectStateKey(PROJECT_ROOT);
+const UI_PROJECT_STATE_DIR = join(
+	UI_PROJECT_STATE_BASE_DIR,
+	"projects",
+	PROJECT_STATE_KEY,
+);
+const LEGACY_UI_PROJECT_STATE_DIR = UI_PROJECT_STATE_BASE_DIR;
 const SESSIONS_FILE = join(
 	UI_PROJECT_STATE_DIR,
+	"agents",
+	"agent-sessions.json",
+);
+const LEGACY_SESSIONS_FILE = join(
+	LEGACY_UI_PROJECT_STATE_DIR,
 	"agents",
 	"agent-sessions.json",
 );
@@ -49,11 +63,38 @@ const VS_CODE_WS_BASE = join(
 
 const INACTIVE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes → session is completed
 const POLL_INTERVAL_MS = 5_000;
-const NORMALIZED_PROJECT_ROOT = PROJECT_ROOT.replace(/\\/g, "/").toLowerCase();
+function normalizeForStateKey(value) {
+	return normalizePathText(resolve(value));
+}
+
+function normalizePathText(value) {
+	return String(value).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+function slugifyProjectRoot(value) {
+	const segments = normalizeForStateKey(value)
+		.split("/")
+		.filter(Boolean)
+		.slice(-2)
+		.join("-")
+		.replace(/[^a-z0-9-]/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-|-$/g, "");
+
+	return segments || "project";
+}
+
+function buildProjectStateKey(value) {
+	const hash = createHash("sha1")
+		.update(normalizeForStateKey(value))
+		.digest("hex")
+		.slice(0, 12);
+	return `${slugifyProjectRoot(value)}-${hash}`;
+}
 
 function pathBelongsToProject(value) {
 	if (typeof value !== "string") return false;
-	return value.replace(/\\/g, "/").toLowerCase().includes(NORMALIZED_PROJECT_ROOT);
+	return normalizePathText(value).includes(NORMALIZED_PROJECT_ROOT);
 }
 
 /** Cost multiplier per model family (matches custom instructions). */
@@ -69,6 +110,11 @@ const PREMIUM_MULTIPLIERS = new Map([
 
 const SKILLS_CONFIG_PATH = join(
 	UI_PROJECT_STATE_DIR,
+	"agents",
+	"skills-config.json",
+);
+const LEGACY_SKILLS_CONFIG_PATH = join(
+	LEGACY_UI_PROJECT_STATE_DIR,
 	"agents",
 	"skills-config.json",
 );
@@ -96,8 +142,9 @@ const DEFAULT_NON_COMMITTING_SKILLS = [
  */
 function loadNonCommittingSkills() {
 	try {
-		if (existsSync(SKILLS_CONFIG_PATH)) {
-			const cfg = JSON.parse(readFileSync(SKILLS_CONFIG_PATH, "utf8"));
+		for (const configPath of [SKILLS_CONFIG_PATH, LEGACY_SKILLS_CONFIG_PATH]) {
+			if (!existsSync(configPath)) continue;
+			const cfg = JSON.parse(readFileSync(configPath, "utf8"));
 			if (
 				cfg &&
 				Array.isArray(cfg.nonCommittingSkills) &&
@@ -135,21 +182,53 @@ function getPremiumMultiplier(model) {
 }
 
 function readExistingSessions() {
-	if (!existsSync(SESSIONS_FILE)) return {};
-	try {
-		const parsed = JSON.parse(readFileSync(SESSIONS_FILE, "utf8"));
-		return parsed.sessions ?? {};
-	} catch {
-		return {};
+	const merged = {};
+
+	for (const filePath of [LEGACY_SESSIONS_FILE, SESSIONS_FILE]) {
+		if (!existsSync(filePath)) continue;
+		try {
+			const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+			for (const [sessionId, entry] of Object.entries(parsed.sessions ?? {})) {
+				if (!sessionBelongsToProject(entry)) continue;
+				merged[sessionId] = entry;
+			}
+		} catch {
+			// ignore malformed legacy state
+		}
 	}
+
+	return merged;
 }
 
 function writeSessions(sessions) {
+	mkdirSync(dirname(SESSIONS_FILE), { recursive: true });
 	writeFileSync(
 		SESSIONS_FILE,
 		JSON.stringify({ sessions }, null, 2) + "\n",
 		"utf8",
 	);
+}
+
+function sessionBelongsToProject(entry) {
+	if (!entry || typeof entry !== "object") return false;
+
+	if (typeof entry.projectRoot === "string") {
+		return normalizeForStateKey(entry.projectRoot) === NORMALIZED_PROJECT_ROOT;
+	}
+
+	const locationValues = [
+		entry.cwd,
+		entry.command,
+		entry.logPath,
+		entry.promptPath,
+		entry.worktreePath,
+	].filter((value) => typeof value === "string");
+
+	if (locationValues.length > 0) {
+		return locationValues.some((value) => pathBelongsToProject(value));
+	}
+
+	return false;
 }
 
 function parseIsoTimestamp(value) {
@@ -374,6 +453,9 @@ export function parseCLISessionContent(sessionId, content, nonCommittingSkills) 
 	return {
 		session_id: sessionId,
 		storyId: null,
+		projectRoot: PROJECT_ROOT,
+		projectStateDir: UI_PROJECT_STATE_DIR,
+		cwd,
 		tool: "copilot-cli",
 		model,
 		premium: true,
@@ -492,6 +574,9 @@ function parseVSCodeSession(sessionId, logPath) {
 	return {
 		session_id: sessionId,
 		storyId: null,
+		projectRoot: PROJECT_ROOT,
+		projectStateDir: UI_PROJECT_STATE_DIR,
+		cwd: PROJECT_ROOT,
 		tool: "vscode",
 		model,
 		premium: true,

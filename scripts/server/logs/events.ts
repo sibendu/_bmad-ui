@@ -53,6 +53,18 @@ export function describeToolCall(toolName: string): string {
 	return map[toolName] || toolName;
 }
 
+export function localEventsPathFromLogPath(logPath: string | null): string | null {
+	if (!logPath) {
+		return null;
+	}
+
+	if (logPath.endsWith(".log")) {
+		return logPath.slice(0, -4) + ".events.jsonl";
+	}
+
+	return `${logPath}.events.jsonl`;
+}
+
 export async function findAllCliEventsJsonl(
 	sessionId: string,
 	userMessages: Array<{ sentAt: string }>,
@@ -243,11 +255,118 @@ export function buildLogFromEvents(eventsContent: string): string {
 	return output.join("\n");
 }
 
+function summarizeCommand(command: string): string {
+	const trimmed = command.trim();
+	if (trimmed.length <= 120) {
+		return trimmed;
+	}
+	return `${trimmed.slice(0, 117)}...`;
+}
+
+export function buildLogLinesFromCodexExecEvent(
+	event: Record<string, unknown>,
+	options?: { includeCommandStartOnCompletion?: boolean },
+): string[] {
+	const output: string[] = [];
+	const eventType = typeof event.type === "string" ? event.type : "";
+	const item =
+		event.item && typeof event.item === "object"
+			? (event.item as Record<string, unknown>)
+			: null;
+	const itemType = typeof item?.type === "string" ? item.type : "";
+
+	if (eventType === "item.completed" && itemType === "agent_message") {
+		const text = typeof item?.text === "string" ? item.text.trim() : "";
+		if (text) {
+			output.push(text);
+		}
+		return output;
+	}
+
+	if (eventType === "item.started" && itemType === "command_execution") {
+		const command =
+			typeof item?.command === "string" ? summarizeCommand(item.command) : "command";
+		output.push(`● Running command (shell) \`${command}\``);
+		return output;
+	}
+
+	if (eventType === "item.completed" && itemType === "command_execution") {
+		const command =
+			typeof item?.command === "string" ? summarizeCommand(item.command) : "command";
+		if (options?.includeCommandStartOnCompletion ?? true) {
+			output.push(`● Running command (shell) \`${command}\``);
+		}
+
+		const aggregatedOutput =
+			typeof item?.aggregated_output === "string"
+				? item.aggregated_output.replace(/\r/g, "").trimEnd()
+				: "";
+		if (aggregatedOutput) {
+			for (const outputLine of aggregatedOutput.split("\n")) {
+				output.push(`  │ ${outputLine}`);
+			}
+		}
+
+		const exitCode = typeof item?.exit_code === "number" ? item.exit_code : null;
+		output.push(`  └ ${exitCode === 0 || exitCode === null ? "done" : `exit ${exitCode}`}`);
+	}
+
+	return output;
+}
+
+export function buildLogFromCodexExecEvents(eventsContent: string): string {
+	const lines = eventsContent.split("\n").filter((line) => line.trim().length > 0);
+	const output: string[] = [];
+	const startedCommands = new Set<string>();
+
+	for (const line of lines) {
+		let event: Record<string, unknown>;
+		try {
+			event = JSON.parse(line) as Record<string, unknown>;
+		} catch {
+			continue;
+		}
+		const item =
+			event.item && typeof event.item === "object"
+				? (event.item as Record<string, unknown>)
+				: null;
+		const itemId = typeof item?.id === "string" ? item.id : "";
+		const eventType = typeof event.type === "string" ? event.type : "";
+		const itemType = typeof item?.type === "string" ? item.type : "";
+
+		if (eventType === "item.started" && itemType === "command_execution" && itemId) {
+			startedCommands.add(itemId);
+		}
+
+		output.push(
+			...buildLogLinesFromCodexExecEvent(event, {
+				includeCommandStartOnCompletion:
+					!(eventType === "item.completed" && itemType === "command_execution" && itemId && startedCommands.has(itemId)),
+			}),
+		);
+	}
+
+	return output.join("\n");
+}
+
 export async function buildCleanLogContent(
 	sessionId: string,
 	userMessages: Array<{ sentAt: string }>,
 	fallbackRawLog: string | null,
+	localEventsPath?: string | null,
 ): Promise<string | null> {
+	if (localEventsPath && existsSync(localEventsPath)) {
+		try {
+			const eventsContent = await readFile(localEventsPath, "utf8");
+			const built = buildLogFromCodexExecEvents(eventsContent);
+			if (built.trim().length > 0) {
+				return built;
+			}
+		} catch {
+			// fall through to external CLI events or raw log
+		}
+	}
+
 	const eventsPaths = await findAllCliEventsJsonl(sessionId, userMessages);
 	if (eventsPaths.length > 0) {
 		try {

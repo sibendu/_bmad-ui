@@ -2,14 +2,27 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { listArtifactFiles } from "../artifacts.js";
-import { agentsDir, projectRoot, sprintStatusFile, uiProjectStateDir } from "../paths.js";
+import { localEventsPathFromLogPath } from "../logs/events.js";
+import {
+	agentsDir,
+	legacyUiProjectStateDir,
+	projectRoot,
+	sprintStatusFile,
+	uiProjectStateDir,
+} from "../paths.js";
 import { buildMode, runtimeLogsDir, runtimeStatePath, type RuntimeSession, type RuntimeState } from "../runtime/index.js";
 import { SPRINT_STORY_STATUS_REGEX } from "../sprint/index.js";
 import type { AgentSession, AnalyticsCostingData, SessionAnalyticsData } from "./costing.js";
-import { parseTokenUsageFromLog, zeroUsage } from "./costing.js";
+import { parseTokenUsageFromCodexEvents, parseTokenUsageFromLog, zeroUsage } from "./costing.js";
 
 export const analyticsStorePath = path.join(agentsDir, "agent-sessions.json");
-export const legacyAnalyticsStorePaths: string[] = [];
+export const legacyAnalyticsStorePaths: string[] = Array.from(
+	new Set(
+		[path.join(legacyUiProjectStateDir, "agents", "agent-sessions.json")].filter(
+			(legacyPath) => legacyPath !== analyticsStorePath,
+		),
+	),
+);
 export const agentSessionsPath = analyticsStorePath;
 
 export type AnalyticsStore = {
@@ -18,14 +31,36 @@ export type AnalyticsStore = {
 };
 
 function normalizePathText(value: string): string {
-	return value.replace(/\\/g, "/").toLowerCase();
+	return value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 }
 
 const normalizedProjectRoot = normalizePathText(projectRoot);
 const normalizedUiProjectStateDir = normalizePathText(uiProjectStateDir);
 const knownForeignProjectFragments = ["/lorenzogm/bmad-ui"];
 
+function isExactProjectRootMatch(value: unknown): boolean {
+	return (
+		typeof value === "string" &&
+		normalizePathText(value) === normalizedProjectRoot
+	);
+}
+
+function isExactProjectStateDirMatch(value: unknown): boolean {
+	return (
+		typeof value === "string" &&
+		normalizePathText(value) === normalizedUiProjectStateDir
+	);
+}
+
 function sessionEntryBelongsToProject(entry: Record<string, unknown>): boolean {
+	if ("projectRoot" in entry && entry.projectRoot != null) {
+		return isExactProjectRootMatch(entry.projectRoot);
+	}
+
+	if ("projectStateDir" in entry && entry.projectStateDir != null) {
+		return isExactProjectStateDirMatch(entry.projectStateDir);
+	}
+
 	const locationValues = [
 		entry.logPath,
 		entry.promptPath,
@@ -45,11 +80,7 @@ function sessionEntryBelongsToProject(entry: Record<string, unknown>): boolean {
 	}
 
 	if (locationValues.length > 0) {
-		return locationValues.some(
-			(value) =>
-				value.includes(normalizedProjectRoot) ||
-				value.includes(normalizedUiProjectStateDir),
-		);
+		return locationValues.some((value) => value.includes(normalizedProjectRoot));
 	}
 
 	// Copied fixture rows with no dates or story context should not become
@@ -370,6 +401,15 @@ export async function readAnalyticsStore(): Promise<AnalyticsStore> {
 					tokensCached: 0,
 					totalTokens: agentEntry.tokens?.total || 0,
 				},
+				projectRoot:
+					typeof agentEntry.projectRoot === "string"
+						? agentEntry.projectRoot
+						: null,
+				projectStateDir:
+					typeof agentEntry.projectStateDir === "string"
+						? agentEntry.projectStateDir
+						: null,
+				cwd: typeof agentEntry.cwd === "string" ? agentEntry.cwd : null,
 			};
 		}
 		return { sessions: normalized, costing: parsed.costing };
@@ -401,6 +441,9 @@ export async function upsertAnalyticsSession(
 		startedAt: new Date().toISOString(),
 		endedAt: null,
 		usage: zeroUsage(),
+		projectRoot,
+		projectStateDir: uiProjectStateDir,
+		cwd: projectRoot,
 	};
 	store.sessions[update.sessionId] = { ...existing, ...update };
 	await persistAnalyticsStore(store);
@@ -443,6 +486,9 @@ export function sessionToAnalyticsUpdate(
 		promptPath: session.promptPath,
 		command: session.command,
 		worktreePath: session.worktreePath,
+		projectRoot,
+		projectStateDir: uiProjectStateDir,
+		cwd: projectRoot,
 		exitCode: session.exitCode,
 		error: session.error,
 		userMessages: session.userMessages,
@@ -456,14 +502,31 @@ function candidateLogPaths(sessionId: string, storedLogPath?: string | null): st
 	return Array.from(new Set(paths));
 }
 
+async function parseUsageForSessionLog(logPath: string): Promise<ReturnType<typeof zeroUsage>> {
+	const eventsPath = localEventsPathFromLogPath(logPath);
+	if (eventsPath && existsSync(eventsPath)) {
+		try {
+			const eventsContent = await readFile(eventsPath, "utf8");
+			const usage = parseTokenUsageFromCodexEvents(eventsContent);
+			if (usage.requests > 0 || usage.totalTokens > 0) {
+				return usage;
+			}
+		} catch {
+			// fall through to text log parsing
+		}
+	}
+
+	const logContent = await readFile(logPath, "utf8");
+	return parseTokenUsageFromLog(logContent);
+}
+
 export async function persistSessionAnalytics(session: RuntimeSession): Promise<void> {
 	const logPath = candidateLogPaths(session.id, session.logPath).find((p) =>
 		existsSync(p),
 	);
 	if (!logPath) return;
 	try {
-		const logContent = await readFile(logPath, "utf8");
-		const usage = parseTokenUsageFromLog(logContent);
+		const usage = await parseUsageForSessionLog(logPath);
 		await upsertAnalyticsSession({
 			...sessionToAnalyticsUpdate(session),
 			usage,
@@ -494,8 +557,7 @@ export async function backfillAnalyticsStore(): Promise<void> {
 			continue;
 		}
 		try {
-			const logContent = await readFile(logPath, "utf8");
-			const usage = parseTokenUsageFromLog(logContent);
+			const usage = await parseUsageForSessionLog(logPath);
 			const inferredStoryId =
 				session.storyId ??
 				existing?.storyId ??
@@ -534,6 +596,9 @@ export async function backfillAnalyticsStore(): Promise<void> {
 				promptPath: session.promptPath,
 				command: session.command,
 				worktreePath: session.worktreePath,
+				projectRoot,
+				projectStateDir: uiProjectStateDir,
+				cwd: projectRoot,
 				exitCode: session.exitCode,
 				error: session.error,
 				userMessages: session.userMessages,
@@ -579,8 +644,7 @@ export async function backfillAnalyticsStore(): Promise<void> {
 			continue;
 		}
 		try {
-			const logContent = await readFile(logPath, "utf8");
-			const usage = parseTokenUsageFromLog(logContent);
+			const usage = await parseUsageForSessionLog(logPath);
 			if (usage.requests === 0 && usage.totalTokens === 0) {
 				continue;
 			}
@@ -627,6 +691,9 @@ export async function backfillAnalyticsStore(): Promise<void> {
 				endedAt: existing?.endedAt ?? null,
 				usage,
 				logPath,
+				projectRoot: existing?.projectRoot ?? projectRoot,
+				projectStateDir: existing?.projectStateDir ?? uiProjectStateDir,
+				cwd: existing?.cwd ?? projectRoot,
 			};
 			dirty = true;
 		} catch {
