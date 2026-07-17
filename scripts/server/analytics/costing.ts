@@ -27,6 +27,7 @@ export type TokenUsageData = {
   tokensIn: number
   tokensOut: number
   tokensCached: number
+  tokensReasoning: number
   totalTokens: number
 }
 
@@ -91,6 +92,7 @@ export type AnalyticsCostingData = {
     tokensIn: number
     tokensOut: number
     tokensCached: number
+    tokensReasoning: number
     totalTokens: number
   }
   ratesUsd: AnalyticsRatesUsdData
@@ -122,6 +124,7 @@ export function zeroUsage(): TokenUsageData {
     tokensIn: 0,
     tokensOut: 0,
     tokensCached: 0,
+    tokensReasoning: 0,
     totalTokens: 0,
   }
 }
@@ -132,6 +135,7 @@ export function addUsage(a: TokenUsageData, b: TokenUsageData): TokenUsageData {
     tokensIn: a.tokensIn + b.tokensIn,
     tokensOut: a.tokensOut + b.tokensOut,
     tokensCached: a.tokensCached + b.tokensCached,
+    tokensReasoning: (a.tokensReasoning ?? 0) + (b.tokensReasoning ?? 0),
     totalTokens: a.totalTokens + b.totalTokens,
   }
 }
@@ -259,6 +263,7 @@ export function normalizeAnalyticsCosting(
       tokensIn: projectUsage.tokensIn,
       tokensOut: projectUsage.tokensOut,
       tokensCached: projectUsage.tokensCached,
+      tokensReasoning: projectUsage.tokensReasoning ?? 0,
       totalTokens: projectUsage.totalTokens,
     },
     ratesUsd: rates || fallbackRates,
@@ -315,6 +320,7 @@ export function parseTokenUsageFromCodexEvents(rawEventsContent: string): TokenU
   let tokensIn = 0
   let tokensOut = 0
   let tokensCached = 0
+  let tokensReasoning = 0
 
   for (const line of lines) {
     let event: Record<string, unknown>
@@ -341,6 +347,8 @@ export function parseTokenUsageFromCodexEvents(rawEventsContent: string): TokenU
     tokensOut += typeof usage.output_tokens === "number" ? usage.output_tokens : 0
     tokensCached +=
       typeof usage.cached_input_tokens === "number" ? usage.cached_input_tokens : 0
+    tokensReasoning +=
+      typeof usage.reasoning_output_tokens === "number" ? usage.reasoning_output_tokens : 0
   }
 
   return {
@@ -348,6 +356,7 @@ export function parseTokenUsageFromCodexEvents(rawEventsContent: string): TokenU
     tokensIn,
     tokensOut,
     tokensCached,
+    tokensReasoning,
     totalTokens: tokensIn + tokensOut,
   }
 }
@@ -372,6 +381,7 @@ export function parseTokenUsageFromLog(rawLogContent: string): TokenUsageData {
         tokensIn: 0,
         tokensOut: 0,
         tokensCached: 0,
+        tokensReasoning: 0,
         totalTokens,
       }
     }
@@ -381,6 +391,7 @@ export function parseTokenUsageFromLog(rawLogContent: string): TokenUsageData {
       tokensIn: 0,
       tokensOut: 0,
       tokensCached: 0,
+      tokensReasoning: 0,
       totalTokens: 0,
     }
   }
@@ -390,5 +401,5 @@ export function parseTokenUsageFromLog(rawLogContent: string): TokenUsageData {
   const tokensCached = parseTokenCount(tokMatch[5], tokMatch[6])
   const totalTokens = tokensIn + tokensOut
 
-  return { requests, tokensIn, tokensOut, tokensCached, totalTokens }
+  return { requests, tokensIn, tokensOut, tokensCached, tokensReasoning: 0, totalTokens }
 }

@@ -6,6 +6,7 @@ import {
   AnalyticsCostBanner,
   formatNumber,
   StatCard,
+  TokenUsageStatCards,
   UsageBar,
   UsageCell,
   useAnalyticsData,
@@ -31,6 +32,7 @@ function AnalyticsModelDetailPage() {
       tokensIn: acc.tokensIn + s.usage.tokensIn,
       tokensOut: acc.tokensOut + s.usage.tokensOut,
       tokensCached: acc.tokensCached + s.usage.tokensCached,
+      tokensReasoning: acc.tokensReasoning + (s.usage.tokensReasoning ?? 0),
       totalTokens: acc.totalTokens + s.usage.totalTokens,
     }),
     {
@@ -38,6 +40,7 @@ function AnalyticsModelDetailPage() {
       tokensIn: 0,
       tokensOut: 0,
       tokensCached: 0,
+      tokensReasoning: 0,
       totalTokens: 0,
     }
   )
@@ -53,12 +56,7 @@ function AnalyticsModelDetailPage() {
         <div className="stat-grid">
           <StatCard label="Sessions" value={String(modelSessions.length)} />
           <StatCard label="Requests" value={formatNumber(totals.requests, 2)} />
-          <StatCard
-            label="Total Tokens"
-            sub={`↑${formatNumber(totals.tokensIn)} ↓${formatNumber(totals.tokensOut)}`}
-            value={formatNumber(totals.totalTokens)}
-          />
-          <StatCard label="Cached Tokens" value={formatNumber(totals.tokensCached)} />
+          <TokenUsageStatCards usage={totals} />
         </div>
       </section>
 
@@ -75,7 +73,7 @@ function AnalyticsModelDetailPage() {
                   <th>Status</th>
                   <th className="num-col">Requests</th>
                   <th className="num-col">Total Tokens</th>
-                  <th className="num-col">Tokens Breakdown</th>
+                  <th className="num-col">Token I/O</th>
                   <th>Distribution</th>
                 </tr>
               </thead>

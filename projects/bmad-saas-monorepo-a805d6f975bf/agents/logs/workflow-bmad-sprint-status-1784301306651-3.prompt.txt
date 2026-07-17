@@ -1,0 +1,12 @@
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-sprint-status
+Model: gpt-5.5
+Reasoning: low
+
+Additional instructions:
+chekc the sprint status and which storeis are next best

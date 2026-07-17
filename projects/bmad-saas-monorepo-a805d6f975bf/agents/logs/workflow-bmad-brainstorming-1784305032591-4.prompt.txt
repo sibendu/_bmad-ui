@@ -1,0 +1,15 @@
+Previous prompt context:
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-brainstorming
+Model: gpt-5.5
+Reasoning: high
+
+
+---
+Follow-up instruction:
+Can I run fully automatic unsupervised development for an epic and stories? does BMAD support that? please explaijn a bit what `bmad-party-mode` and `bmad-advanced-elicitation`  does. Dont write any code, i am looking for only understand the process

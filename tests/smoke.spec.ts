@@ -4,10 +4,12 @@ import { expect, test } from "@playwright/test";
 const HOME_LINK_LABEL = "BMAD UI";
 const HOME_ENTRY_PATH = "/";
 const NAV_LINKS = [
-	{ label: "Workflow", href: "/workflow" },
-	{ label: "Sessions", href: "/sessions" },
-	{ label: "Analytics", href: "/analytics" },
+	{ label: "Setup", href: "/setup" },
+	{ label: "Board", href: "/board" },
+	{ label: "Usage", href: "/analytics" },
+	{ label: "Documentation", href: "/docs" },
 ] as const;
+const NAV_BUTTONS = ["Run Agent", "Analytics"] as const;
 
 const WORKFLOW_STEP_DETAIL_ROUTES = [
 	{ label: "PRD detail", href: "/workflow/planning/prd" },
@@ -39,6 +41,9 @@ test.describe("Home page smoke", () => {
 			await expect(
 				page.getByRole("link", { name: link.label }).first(),
 			).toBeVisible();
+		}
+		for (const button of NAV_BUTTONS) {
+			await expect(page.getByRole("button", { name: button })).toBeVisible();
 		}
 	});
 });

@@ -42,6 +42,7 @@ export function normalizeToAgentSession(entry: Record<string, unknown>): AgentSe
 		| {
 				tokensIn?: number;
 				tokensOut?: number;
+				tokensReasoning?: number;
 				totalTokens?: number;
 				requests?: number;
 		  }
@@ -125,6 +126,10 @@ export function deduplicateSessions(
 						tokensCached: Math.max(
 							wf.usage.tokensCached ?? 0,
 							uuid.usage.tokensCached ?? 0,
+						),
+						tokensReasoning: Math.max(
+							wf.usage.tokensReasoning ?? 0,
+							uuid.usage.tokensReasoning ?? 0,
 						),
 						totalTokens: Math.max(wf.usage.totalTokens, uuid.usage.totalTokens),
 						requests: Math.max(wf.usage.requests, uuid.usage.requests),

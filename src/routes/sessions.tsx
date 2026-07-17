@@ -49,6 +49,22 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat().format(value)
 }
 
+function getNewInputTokens(session: SessionAnalytics): number {
+  return Math.max(session.usage.tokensIn - session.usage.tokensCached, 0)
+}
+
+function formatCacheHit(session: SessionAnalytics): string {
+  const { tokensIn, tokensCached } = session.usage
+  if (tokensIn <= 0) return "cache unavailable"
+  return `${Math.round((tokensCached / tokensIn) * 100)}% cache hit`
+}
+
+function formatReasoningShare(session: SessionAnalytics): string {
+  const { tokensOut, tokensReasoning = 0 } = session.usage
+  if (tokensOut <= 0) return "output unavailable"
+  return `${Math.round((tokensReasoning / tokensOut) * 100)}% of output`
+}
+
 function SessionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>(() => {
     try {
@@ -161,8 +177,10 @@ function SessionsPage() {
                 <th>Story</th>
                 <th>Status</th>
                 <th>Outcome</th>
-                <th className="num-col">Input</th>
+                <th className="num-col">New Input</th>
+                <th className="num-col">Cached Input</th>
                 <th className="num-col">Output</th>
+                <th className="num-col">Reasoning</th>
                 <th className="num-col">Total</th>
                 <th>Started</th>
                 <th>Duration</th>
@@ -201,13 +219,32 @@ function SessionsPage() {
                     <span className="mono muted">{session.outcome ?? "-"}</span>
                   </td>
                   <td className="num-col">
-                    <span className="mono muted">
-                      {session.usage.tokensIn > 0 ? formatNumber(session.usage.tokensIn) : "-"}
+                    <span
+                      className="mono muted"
+                      title={`Total input: ${formatNumber(session.usage.tokensIn)}`}
+                    >
+                      {getNewInputTokens(session) > 0
+                        ? formatNumber(getNewInputTokens(session))
+                        : "-"}
+                    </span>
+                  </td>
+                  <td className="num-col">
+                    <span className="mono muted" title={formatCacheHit(session)}>
+                      {session.usage.tokensCached > 0
+                        ? formatNumber(session.usage.tokensCached)
+                        : "-"}
                     </span>
                   </td>
                   <td className="num-col">
                     <span className="mono muted">
                       {session.usage.tokensOut > 0 ? formatNumber(session.usage.tokensOut) : "-"}
+                    </span>
+                  </td>
+                  <td className="num-col">
+                    <span className="mono muted" title={formatReasoningShare(session)}>
+                      {(session.usage.tokensReasoning ?? 0) > 0
+                        ? formatNumber(session.usage.tokensReasoning ?? 0)
+                        : "-"}
                     </span>
                   </td>
                   <td className="num-col">

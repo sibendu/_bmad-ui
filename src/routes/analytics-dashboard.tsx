@@ -12,6 +12,7 @@ import {
   formatNumber,
   formatUsd,
   StatCard,
+  TokenUsageStatCards,
   useAnalyticsData,
 } from "./analytics-utils"
 
@@ -34,9 +35,6 @@ function AnalyticsDashboardPage() {
 
   const hasSessions = data.sessions.length > 0
   const hasEpics = data.epics.length > 0
-  const hasTokenBreakdown =
-    data.project.tokensIn > 0 || data.project.tokensOut > 0 || data.project.tokensCached > 0
-
   return (
     <main className="screen">
       <section className="panel reveal">
@@ -45,24 +43,7 @@ function AnalyticsDashboardPage() {
         <AnalyticsCostBanner costing={data.costing} />
         <div className="stat-grid">
           <StatCard label="Total Requests" value={formatNumber(data.project.requests, 2)} />
-          <StatCard
-            label="Total Tokens"
-            sub={
-              hasTokenBreakdown
-                ? `↑${formatNumber(data.project.tokensIn)} ↓${formatNumber(data.project.tokensOut)}`
-                : "input/output split unavailable"
-            }
-            value={formatNumber(data.project.totalTokens)}
-          />
-          <StatCard
-            label="Cached Tokens"
-            sub={
-              data.project.tokensIn > 0
-                ? `${Math.round((data.project.tokensCached / data.project.tokensIn) * 100)}% cache hit`
-                : undefined
-            }
-            value={formatNumber(data.project.tokensCached)}
-          />
+          <TokenUsageStatCards usage={data.project} />
           <StatCard
             label="Sessions Tracked"
             sub={`${sessionsWithUsage.length} with usage data`}

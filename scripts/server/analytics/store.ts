@@ -399,6 +399,7 @@ export async function readAnalyticsStore(): Promise<AnalyticsStore> {
 					tokensIn: agentEntry.tokens?.input || 0,
 					tokensOut: agentEntry.tokens?.output || 0,
 					tokensCached: 0,
+					tokensReasoning: 0,
 					totalTokens: agentEntry.tokens?.total || 0,
 				},
 				projectRoot:
@@ -547,6 +548,29 @@ export async function backfillAnalyticsStore(): Promise<void> {
 
 	const sprintStoryIds = await loadKnownStoryIds();
 
+	// Re-parse stored project-scoped logs when newer usage fields are missing.
+	for (const existing of Object.values(store.sessions)) {
+		if (typeof existing.usage.tokensReasoning === "number") {
+			continue;
+		}
+		const logPath = candidateLogPaths(existing.sessionId, existing.logPath).find((p) =>
+			existsSync(p),
+		);
+		if (!logPath) {
+			continue;
+		}
+		try {
+			const usage = await parseUsageForSessionLog(logPath);
+			if (usage.requests === 0 && usage.totalTokens === 0) {
+				continue;
+			}
+			existing.usage = usage;
+			dirty = true;
+		} catch {
+			// ignore
+		}
+	}
+
 	// Backfill sessions from runtime-state that have logs but no store entry
 	for (const session of allSessions) {
 		const existing = store.sessions[session.id];
@@ -576,6 +600,7 @@ export async function backfillAnalyticsStore(): Promise<void> {
 				existing.usage.tokensIn !== usage.tokensIn ||
 				existing.usage.tokensOut !== usage.tokensOut ||
 				existing.usage.tokensCached !== usage.tokensCached ||
+				(existing.usage.tokensReasoning ?? 0) !== usage.tokensReasoning ||
 				existing.storyId !== inferredStoryId ||
 				existing.epicId !== inferredEpicId;
 			if (!hasChanged) {
@@ -633,13 +658,19 @@ export async function backfillAnalyticsStore(): Promise<void> {
 		const existing = store.sessions[sessionId];
 		const hasUsableSkill =
 			typeof existing?.skill === "string" && !existing.skill.startsWith("workflow-");
-		if (existing && existing.usage.requests > 0 && hasUsableSkill) {
+		if (
+			existing &&
+			existing.usage.requests > 0 &&
+			hasUsableSkill &&
+			typeof existing.usage.tokensReasoning === "number"
+		) {
 			continue;
 		}
 		if (
 			knownLogPaths.has(logPath) &&
 			existing?.usage.requests &&
-			existing.usage.requests > 0
+			existing.usage.requests > 0 &&
+			typeof existing.usage.tokensReasoning === "number"
 		) {
 			continue;
 		}
@@ -654,7 +685,8 @@ export async function backfillAnalyticsStore(): Promise<void> {
 				existing.usage.totalTokens !== usage.totalTokens ||
 				existing.usage.tokensIn !== usage.tokensIn ||
 				existing.usage.tokensOut !== usage.tokensOut ||
-				existing.usage.tokensCached !== usage.tokensCached;
+				existing.usage.tokensCached !== usage.tokensCached ||
+				(existing.usage.tokensReasoning ?? 0) !== usage.tokensReasoning;
 			const inferredPromptStoryId = await inferStoryIdForSession(
 				sessionId,
 				sprintStoryIds,

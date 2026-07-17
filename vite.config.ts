@@ -1,8 +1,8 @@
+import { type ChildProcess, spawn } from "node:child_process"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { type ChildProcess, spawn } from "node:child_process"
-import { fileURLToPath } from "node:url"
-import path from "node:path"
 import { defineConfig } from "vitest/config"
 import { attachApi } from "./scripts/agent-server"
 import { staticDataPlugin } from "./scripts/vite-plugin-static-data"
@@ -11,9 +11,7 @@ const __viteConfigDir = path.dirname(fileURLToPath(import.meta.url))
 const configuredProjectRoot = path.resolve(
   process.env.BMAD_PROJECT_ROOT || path.resolve(__viteConfigDir, "..")
 )
-const configuredStateDir = path.resolve(
-  process.env.BMAD_UI_PROJECT_STATE_DIR || __viteConfigDir
-)
+const configuredStateDir = path.resolve(process.env.BMAD_UI_PROJECT_STATE_DIR || __viteConfigDir)
 
 export default defineConfig({
   plugins: [
@@ -53,6 +51,9 @@ export default defineConfig({
   server: {
     fs: {
       allow: ["..", "../..", configuredProjectRoot, configuredStateDir],
+    },
+    watch: {
+      ignored: ["**/agents/**", "**/projects/*/agents/**", "**/projects/*/agents/**/*"],
     },
   },
   test: {

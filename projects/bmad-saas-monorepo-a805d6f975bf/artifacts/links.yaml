@@ -1,0 +1,13 @@
+links:
+  - title: "BMAD"
+    subtitle: "BMAD Method"
+    url: https://docs.bmad-method.org/
+    icon: link
+  - title: "SaaS-Monorepo"
+    subtitle: "SaaS-Monorepo"
+    url: https://github.com/sibendu/saas_monorepo
+    icon: link
+  - title: "SaaS-App"
+    subtitle: "SaaS application"
+    url: http://localhost:3000
+    icon: link

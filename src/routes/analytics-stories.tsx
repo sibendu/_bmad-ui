@@ -36,7 +36,7 @@ function AnalyticsStoriesPage() {
                 <th>Epic</th>
                 <th className="num-col">Requests</th>
                 <th className="num-col">Total Tokens</th>
-                <th className="num-col">Tokens Breakdown</th>
+                <th className="num-col">Token I/O</th>
                 <th className="num-col">Sessions</th>
                 <th>Distribution</th>
               </tr>

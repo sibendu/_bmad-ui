@@ -79,10 +79,9 @@ const RUNNING_STATUS = "running"
 const WORKFLOW_SESSION_PREFIX = "workflow-"
 
 const ANALYTICS_SUBMENU = [
-  { label: "Overview", to: "/analytics" },
+  { label: "Usage", to: "/analytics" },
   { label: "Epics", to: "/analytics/epics" },
   { label: "Stories", to: "/analytics/stories" },
-  { label: "Sessions", to: "/analytics/sessions" },
   { label: "Models", to: "/analytics/models" },
   { label: "Quality", to: "/analytics/quality" },
 ] as const
@@ -178,15 +177,16 @@ function NewChatFlyout(props: { open: boolean; onClose: () => void }) {
       role="presentation"
     >
       <div
-        aria-label="New Chat"
+        aria-label="Run Agent"
         aria-modal="true"
         className="new-chat-flyout"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         role="dialog"
       >
         <div className="new-chat-header">
           <div>
-            <span className="new-chat-title">Chat</span>
+            <span className="new-chat-title">Run Agent</span>
             <p className="new-chat-subtitle">
               Start a BMAD session with room for longer instructions and future controls.
             </p>
@@ -305,13 +305,14 @@ function RootLayout() {
     currentPath.startsWith("/story.")
   const isBoardActive = currentPath.startsWith("/board")
   const isDocsActive = currentPath.startsWith("/docs")
-  const isAgentsActive =
-    currentPath.startsWith("/agents") ||
+  const isAgentCatalogActive = currentPath.startsWith("/agents")
+  const isAnalyticsSectionActive =
     currentPath.startsWith("/sessions") ||
     currentPath.startsWith("/session/") ||
     currentPath.startsWith("/analytics")
   const [chatOpen, setChatOpen] = useState(false)
   const isChatActive = chatOpen
+  const [analyticsOpen, setAnalyticsOpen] = useState(true)
   const [themeMode, setThemeMode] = useState<UiThemeMode>(() => {
     if (typeof window === "undefined") return DEFAULT_THEME_MODE
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
@@ -328,6 +329,12 @@ function RootLayout() {
     }
     window.localStorage.setItem(THEME_STORAGE_KEY, themeMode)
   }, [themeMode])
+
+  useEffect(() => {
+    if (isAnalyticsSectionActive) {
+      setAnalyticsOpen(true)
+    }
+  }, [isAnalyticsSectionActive])
 
   const { data: sessionsData, isLoading: isSessionsLoading } = useQuery<SessionAnalytics[]>({
     queryKey: ["sidebar-sessions"],
@@ -377,75 +384,6 @@ function RootLayout() {
             Board
           </Link>
 
-          {/* Documentation */}
-          <Link
-            className={`sidebar-link sidebar-link-section ${isDocsActive ? "is-section-active" : ""}`}
-            to="/docs"
-          >
-            Documentation
-          </Link>
-
-          {/* Agents */}
-          <Link
-            className={`sidebar-link sidebar-link-section ${isAgentsActive ? "is-section-active" : ""}`}
-            to="/agents"
-          >
-            Agents
-          </Link>
-          <div className="sidebar-submenu">
-            <Link
-              activeOptions={{ exact: true }}
-              activeProps={{ "aria-current": "page" as const }}
-              className="sidebar-sublink"
-              to="/sessions"
-            >
-              Sessions
-            </Link>
-            {isSessionsLoading ? (
-              <span className="sidebar-sessions-empty">Loading sessions…</span>
-            ) : recentSessions.length > 0 ? (
-              recentSessions.map((session) => {
-                const linkPath = `/session/${session.sessionId}`
-                const isRunning = session.status === RUNNING_STATUS
-                return (
-                  <Link
-                    aria-current={currentPath === linkPath ? "page" : undefined}
-                    className={`sidebar-sublink${isRunning ? " session-link-running" : ""}`}
-                    key={session.sessionId}
-                    params={{ sessionId: session.sessionId }}
-                    to="/session/$sessionId"
-                  >
-                    <span className="sidebar-session-status" data-status={session.status} />
-                    {toSidebarStoryLabel(session.storyId) != null && (
-                      <span className="sidebar-session-story">
-                        {toSidebarStoryLabel(session.storyId)}
-                      </span>
-                    )}
-                    {session.skill}
-                  </Link>
-                )
-              })
-            ) : null}
-            <Link
-              activeOptions={{ exact: true }}
-              activeProps={{ "aria-current": "page" as const }}
-              className="sidebar-sublink"
-              to="/analytics"
-            >
-              Analytics
-            </Link>
-            {ANALYTICS_SUBMENU.filter((link) => link.to !== "/analytics").map((link) => (
-              <Link
-                activeProps={{ "aria-current": "page" as const }}
-                className="sidebar-sublink"
-                key={link.to}
-                to={link.to}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-
           {IS_LOCAL_MODE ? (
             <button
               aria-controls="new-chat-flyout"
@@ -454,9 +392,86 @@ function RootLayout() {
               onClick={() => setChatOpen((prev) => !prev)}
               type="button"
             >
-              Chat
+              Run Agent
             </button>
           ) : null}
+
+          {/* Analytics */}
+          <button
+            aria-controls="analytics-sidebar-submenu"
+            aria-expanded={analyticsOpen}
+            className={`sidebar-link sidebar-link-section sidebar-link-button sidebar-section-toggle ${isAnalyticsSectionActive ? "is-section-active" : ""}`}
+            onClick={() => setAnalyticsOpen((prev) => !prev)}
+            type="button"
+          >
+            <span>Analytics</span>
+            <span aria-hidden="true" className="sidebar-section-caret">
+              {analyticsOpen ? "v" : ">"}
+            </span>
+          </button>
+          {analyticsOpen ? (
+            <div className="sidebar-submenu" id="analytics-sidebar-submenu">
+              <Link
+                activeOptions={{ exact: true }}
+                activeProps={{ "aria-current": "page" as const }}
+                className="sidebar-sublink"
+                to="/sessions"
+              >
+                Sessions
+              </Link>
+              {isSessionsLoading ? (
+                <span className="sidebar-sessions-empty">Loading sessions…</span>
+              ) : recentSessions.length > 0 ? (
+                recentSessions.map((session) => {
+                  const linkPath = `/session/${session.sessionId}`
+                  const isRunning = session.status === RUNNING_STATUS
+                  return (
+                    <Link
+                      aria-current={currentPath === linkPath ? "page" : undefined}
+                      className={`sidebar-sublink${isRunning ? " session-link-running" : ""}`}
+                      key={session.sessionId}
+                      params={{ sessionId: session.sessionId }}
+                      to="/session/$sessionId"
+                    >
+                      <span className="sidebar-session-status" data-status={session.status} />
+                      {toSidebarStoryLabel(session.storyId) != null && (
+                        <span className="sidebar-session-story">
+                          {toSidebarStoryLabel(session.storyId)}
+                        </span>
+                      )}
+                      {session.skill}
+                    </Link>
+                  )
+                })
+              ) : null}
+              {ANALYTICS_SUBMENU.map((link) => (
+                <Link
+                  activeOptions={link.to === "/analytics" ? { exact: true } : undefined}
+                  activeProps={{ "aria-current": "page" as const }}
+                  className="sidebar-sublink"
+                  key={link.to}
+                  to={link.to}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Documentation */}
+          <Link
+            className={`sidebar-link sidebar-link-section ${isDocsActive ? "is-section-active" : ""}`}
+            to="/docs"
+          >
+            Documentation
+          </Link>
+
+          <Link
+            className={`sidebar-link sidebar-link-section ${isAgentCatalogActive ? "is-section-active" : ""}`}
+            to="/agents"
+          >
+            Agent Catalog
+          </Link>
 
           <div className="sidebar-spacer" />
 
@@ -468,7 +483,6 @@ function RootLayout() {
               <span>{PROD_DISABLED_TITLE}</span>
             </div>
           ) : null}
-
         </nav>
       </aside>
 
@@ -486,7 +500,9 @@ function RootLayout() {
             </span>
           </button>
         </div>
-        {IS_LOCAL_MODE ? <NewChatFlyout open={chatOpen} onClose={() => setChatOpen(false)} /> : null}
+        {IS_LOCAL_MODE ? (
+          <NewChatFlyout open={chatOpen} onClose={() => setChatOpen(false)} />
+        ) : null}
         <Outlet />
       </div>
     </div>

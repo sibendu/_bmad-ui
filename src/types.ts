@@ -240,6 +240,7 @@ export type TokenUsage = {
   tokensIn: number
   tokensOut: number
   tokensCached: number
+  tokensReasoning: number
   totalTokens: number
 }
 
@@ -276,6 +277,7 @@ export type AnalyticsCosting = {
     tokensIn: number
     tokensOut: number
     tokensCached: number
+    tokensReasoning: number
     totalTokens: number
   }
   ratesUsd: AnalyticsRatesUsd

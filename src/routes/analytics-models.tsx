@@ -40,6 +40,7 @@ function AnalyticsModelsPage() {
       existing.usage.tokensIn += session.usage.tokensIn
       existing.usage.tokensOut += session.usage.tokensOut
       existing.usage.tokensCached += session.usage.tokensCached
+      existing.usage.tokensReasoning += session.usage.tokensReasoning ?? 0
       existing.usage.totalTokens += session.usage.totalTokens
     } else {
       modelMap.set(key, {
@@ -67,7 +68,7 @@ function AnalyticsModelsPage() {
                 <th className="num-col">Sessions</th>
                 <th className="num-col">Requests</th>
                 <th className="num-col">Total Tokens</th>
-                <th className="num-col">Tokens Breakdown</th>
+                <th className="num-col">Token I/O</th>
                 <th>Distribution</th>
               </tr>
             </thead>

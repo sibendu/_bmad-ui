@@ -6,6 +6,7 @@ import {
   AnalyticsCostBanner,
   formatNumber,
   StatCard,
+  TokenUsageStatCards,
   UsageBar,
   UsageCell,
   useAnalyticsData,
@@ -36,12 +37,7 @@ function AnalyticsStoryDetailPage() {
         {story && (
           <div className="stat-grid">
             <StatCard label="Requests" value={formatNumber(story.usage.requests, 2)} />
-            <StatCard
-              label="Total Tokens"
-              sub={`↑${formatNumber(story.usage.tokensIn)} ↓${formatNumber(story.usage.tokensOut)}`}
-              value={formatNumber(story.usage.totalTokens)}
-            />
-            <StatCard label="Cached Tokens" value={formatNumber(story.usage.tokensCached)} />
+            <TokenUsageStatCards usage={story.usage} />
             <StatCard label="Epic" value={story.epicId ?? "—"} />
             <StatCard label="Sessions" value={String(story.sessionCount)} />
           </div>
@@ -62,7 +58,7 @@ function AnalyticsStoryDetailPage() {
                   <th>Status</th>
                   <th className="num-col">Requests</th>
                   <th className="num-col">Total Tokens</th>
-                  <th className="num-col">Tokens Breakdown</th>
+                  <th className="num-col">Token I/O</th>
                   <th>Distribution</th>
                 </tr>
               </thead>

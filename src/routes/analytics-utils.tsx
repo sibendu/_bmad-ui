@@ -70,6 +70,29 @@ export function formatUsd(value: number | null): string {
   }).format(value)
 }
 
+export function getNewInputTokens(usage: TokenUsage): number {
+  return Math.max(usage.tokensIn - usage.tokensCached, 0)
+}
+
+export function getCacheHitPercent(usage: TokenUsage): number | null {
+  if (usage.tokensIn <= 0) {
+    return null
+  }
+  return Math.round((usage.tokensCached / usage.tokensIn) * 100)
+}
+
+export function formatCacheHit(usage: TokenUsage): string {
+  const pct = getCacheHitPercent(usage)
+  return pct === null ? "cache unavailable" : `${pct}% cache hit`
+}
+
+export function formatReasoningShare(usage: TokenUsage): string {
+  if (usage.tokensOut <= 0) {
+    return "output unavailable"
+  }
+  return `${Math.round(((usage.tokensReasoning ?? 0) / usage.tokensOut) * 100)}% of output`
+}
+
 export function AnalyticsCostBanner({ costing }: { costing: AnalyticsCosting }) {
   const seat = costing.estimatedCostUsd.seatCostPerUserPerMonth
   const overage = costing.estimatedCostUsd.fromPremiumRequests
@@ -103,7 +126,12 @@ export function UsageBar({ usage, maxTotal }: { usage: TokenUsage; maxTotal: num
 }
 
 export function UsageCell({ usage }: { usage: TokenUsage }) {
-  const hasTokenBreakdown = usage.tokensIn > 0 || usage.tokensOut > 0 || usage.tokensCached > 0
+  const hasTokenBreakdown =
+    usage.tokensIn > 0 ||
+    usage.tokensOut > 0 ||
+    usage.tokensCached > 0 ||
+    (usage.tokensReasoning ?? 0) > 0
+  const newInput = getNewInputTokens(usage)
   if (!hasTokenBreakdown && usage.totalTokens > 0) {
     return (
       <span className="usage-cell">
@@ -116,17 +144,31 @@ export function UsageCell({ usage }: { usage: TokenUsage }) {
 
   return (
     <span className="usage-cell">
-      <span className="usage-in" title="Tokens In">
-        ↑{formatNumber(usage.tokensIn)}
+      <span
+        className="usage-in"
+        title={`New input tokens (${formatNumber(usage.tokensIn)} total input)`}
+      >
+        new {formatNumber(newInput)}
       </span>
       <span className="usage-sep">·</span>
-      <span className="usage-out" title="Tokens Out">
-        ↓{formatNumber(usage.tokensOut)}
+      <span className="usage-cached" title={`Cached input tokens (${formatCacheHit(usage)})`}>
+        cache {formatNumber(usage.tokensCached)}
       </span>
       <span className="usage-sep">·</span>
-      <span className="usage-cached" title="Cached">
-        ⚡{formatNumber(usage.tokensCached)}
+      <span className="usage-out" title="Output tokens">
+        out {formatNumber(usage.tokensOut)}
       </span>
+      {(usage.tokensReasoning ?? 0) > 0 && (
+        <>
+          <span className="usage-sep">·</span>
+          <span
+            className="usage-out"
+            title={`Reasoning output tokens (${formatReasoningShare(usage)})`}
+          >
+            reason {formatNumber(usage.tokensReasoning)}
+          </span>
+        </>
+      )}
     </span>
   )
 }
@@ -138,6 +180,33 @@ export function StatCard({ label, value, sub }: { label: string; value: string; 
       <p className="stat-card-value">{value}</p>
       {sub && <p className="stat-card-sub">{sub}</p>}
     </div>
+  )
+}
+
+export function TokenUsageStatCards({ usage }: { usage: TokenUsage }) {
+  const newInput = getNewInputTokens(usage)
+  const cacheHit = formatCacheHit(usage)
+
+  return (
+    <>
+      <StatCard
+        label="Total Tokens"
+        sub={`input ${formatNumber(usage.tokensIn)} + output ${formatNumber(usage.tokensOut)}`}
+        value={formatNumber(usage.totalTokens)}
+      />
+      <StatCard
+        label="New Input"
+        sub="input not served from cache"
+        value={formatNumber(newInput)}
+      />
+      <StatCard label="Cached Input" sub={cacheHit} value={formatNumber(usage.tokensCached)} />
+      <StatCard label="Output" value={formatNumber(usage.tokensOut)} />
+      <StatCard
+        label="Reasoning Output"
+        sub={formatReasoningShare(usage)}
+        value={formatNumber(usage.tokensReasoning ?? 0)}
+      />
+    </>
   )
 }
 
@@ -285,18 +354,18 @@ export function buildRequestsOverTimeOption(sessions: SessionAnalytics[]): echar
 export function buildTokensByModelOption(sessions: SessionAnalytics[]): echarts.EChartsOption {
   const modelMap = new Map<
     string,
-    { tokensIn: number; tokensOut: number; tokensCached: number; tokensTotalOnly: number }
+    { newInput: number; tokensOut: number; tokensCached: number; tokensTotalOnly: number }
   >()
 
   for (const s of sessions) {
     const model = s.model || "unknown"
     const existing = modelMap.get(model) ?? {
-      tokensIn: 0,
+      newInput: 0,
       tokensOut: 0,
       tokensCached: 0,
       tokensTotalOnly: 0,
     }
-    existing.tokensIn += s.usage.tokensIn
+    existing.newInput += getNewInputTokens(s.usage)
     existing.tokensOut += s.usage.tokensOut
     existing.tokensCached += s.usage.tokensCached
     if (s.usage.tokensIn === 0 && s.usage.tokensOut === 0 && s.usage.totalTokens > 0) {
@@ -307,14 +376,14 @@ export function buildTokensByModelOption(sessions: SessionAnalytics[]): echarts.
 
   const sorted = [...modelMap.entries()].sort(
     ([, a], [, b]) =>
-      b.tokensIn +
+      b.newInput +
       b.tokensOut +
       b.tokensCached +
       b.tokensTotalOnly -
-      (a.tokensIn + a.tokensOut + a.tokensCached + a.tokensTotalOnly)
+      (a.newInput + a.tokensOut + a.tokensCached + a.tokensTotalOnly)
   )
   const models = sorted.map(([m]) => m)
-  const tokensIn = sorted.map(([, v]) => v.tokensIn)
+  const newInput = sorted.map(([, v]) => v.newInput)
   const tokensOut = sorted.map(([, v]) => v.tokensOut)
   const cached = sorted.map(([, v]) => v.tokensCached)
   const totalOnly = sorted.map(([, v]) => v.tokensTotalOnly)
@@ -327,7 +396,7 @@ export function buildTokensByModelOption(sessions: SessionAnalytics[]): echarts.
       axisPointer: { type: "shadow" },
     },
     legend: {
-      data: ["Tokens In", "Tokens Out", "Cached", "Total Only"],
+      data: ["New Input", "Cached Input", "Output", "Total Only"],
       textStyle: { color: CHART_MUTED_COLOR },
     },
     xAxis: {
@@ -344,25 +413,25 @@ export function buildTokensByModelOption(sessions: SessionAnalytics[]): echarts.
     },
     series: [
       {
-        name: "Tokens In",
+        name: "New Input",
         type: "bar",
         stack: "tokens",
-        data: tokensIn,
+        data: newInput,
         itemStyle: { color: CHART_COLOR_02 },
       },
       {
-        name: "Tokens Out",
-        type: "bar",
-        stack: "tokens",
-        data: tokensOut,
-        itemStyle: { color: CHART_COLOR_05 },
-      },
-      {
-        name: "Cached",
+        name: "Cached Input",
         type: "bar",
         stack: "tokens",
         data: cached,
         itemStyle: { color: CHART_COLOR_01 },
+      },
+      {
+        name: "Output",
+        type: "bar",
+        stack: "tokens",
+        data: tokensOut,
+        itemStyle: { color: CHART_COLOR_05 },
       },
       {
         name: "Total Only",

@@ -136,6 +136,18 @@ h3 {
   font-family: inherit;
 }
 
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-section-caret {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: currentColor;
+}
+
 .sidebar-link-section {
   font-size: 0.7rem;
   font-weight: 700;

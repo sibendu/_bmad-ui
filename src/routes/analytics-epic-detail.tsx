@@ -5,6 +5,7 @@ import {
   AnalyticsCostBanner,
   formatNumber,
   StatCard,
+  TokenUsageStatCards,
   UsageBar,
   UsageCell,
   useAnalyticsData,
@@ -38,12 +39,7 @@ function AnalyticsEpicDetailPage() {
         {epic && (
           <div className="stat-grid">
             <StatCard label="Requests" value={formatNumber(epic.usage.requests, 2)} />
-            <StatCard
-              label="Total Tokens"
-              sub={`↑${formatNumber(epic.usage.tokensIn)} ↓${formatNumber(epic.usage.tokensOut)}`}
-              value={formatNumber(epic.usage.totalTokens)}
-            />
-            <StatCard label="Cached Tokens" value={formatNumber(epic.usage.tokensCached)} />
+            <TokenUsageStatCards usage={epic.usage} />
             <StatCard label="Stories" value={String(epic.storyCount)} />
             <StatCard label="Sessions" value={String(epic.sessionCount)} />
           </div>
@@ -61,7 +57,7 @@ function AnalyticsEpicDetailPage() {
                   <th>Story</th>
                   <th className="num-col">Requests</th>
                   <th className="num-col">Total Tokens</th>
-                  <th className="num-col">Tokens Breakdown</th>
+                  <th className="num-col">Token I/O</th>
                   <th className="num-col">Sessions</th>
                   <th>Distribution</th>
                 </tr>
@@ -107,7 +103,7 @@ function AnalyticsEpicDetailPage() {
                   <th>Model</th>
                   <th className="num-col">Requests</th>
                   <th className="num-col">Total Tokens</th>
-                  <th className="num-col">Tokens Breakdown</th>
+                  <th className="num-col">Token I/O</th>
                   <th>Distribution</th>
                 </tr>
               </thead>
