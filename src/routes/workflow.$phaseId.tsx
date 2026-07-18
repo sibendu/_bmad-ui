@@ -9,6 +9,7 @@ import type { OverviewResponse, RuntimeSession } from "../types"
 import { workflowLayoutRoute } from "./workflow"
 
 const HTTP_CONFLICT = 409
+const BMAD_COMMANDS_DOC_URL = "https://docs.bmad-method.org/reference/commands/"
 
 const VALID_PHASE_IDS = ["analysis", "planning", "solutioning", "implementation", "improvement"]
 
@@ -18,6 +19,36 @@ function parseDetailSlug(detailSlug: string): { phaseId: string; stepId: string 
     return null
   }
   return { phaseId, stepId }
+}
+
+function getBmadCommandDocUrl(skill: string): string {
+  return `${BMAD_COMMANDS_DOC_URL}#${skill}`
+}
+
+function WorkflowStepNameLink(props: {
+  step: WorkflowStep
+  detailParams: { phaseId: string; stepId: string } | null
+}) {
+  const { step, detailParams } = props
+  if (detailParams) {
+    return (
+      <Link
+        params={{
+          phaseId: detailParams.phaseId,
+          stepId: detailParams.stepId,
+        }}
+        to="/workflow/$phaseId/$stepId"
+      >
+        <strong>{step.name}</strong>
+      </Link>
+    )
+  }
+
+  return (
+    <a href={getBmadCommandDocUrl(step.skill)} rel="noopener noreferrer" target="_blank">
+      <strong>{step.name}</strong>
+    </a>
+  )
 }
 
 function WorkflowPhaseDetailPage() {
@@ -166,6 +197,14 @@ function WorkflowPhaseDetailPage() {
   const skippedCount = phase.steps.filter((s) => s.isSkipped).length
   const activeStepCount = phase.steps.length - skippedCount
   const isImplementation = phaseId === "implementation"
+  const epicsDoneCount = sortedEpics.filter((epic) => epic.status === "done").length
+  const epicsInProgressCount = sortedEpics.filter((epic) => epic.status === "in-progress").length
+  const epicsTotal = sortedEpics.length
+  const storiesTotal = sortedEpics.reduce((sum, epic) => sum + epic.storyCount, 0)
+  const workflowProgressPercent =
+    activeStepCount > 0 ? Math.round((doneCount / activeStepCount) * 100) : 0
+  const implementationProgressPercent =
+    epicsTotal > 0 ? Math.round((epicsDoneCount / epicsTotal) * 100) : 0
 
   return (
     <main className="screen">
@@ -182,41 +221,115 @@ function WorkflowPhaseDetailPage() {
         <h1 className="epic-title">{phase.name}</h1>
         <p className="epic-description">{phase.description}</p>
         <div className="epic-stats">
-          <div className="epic-stat">
-            <span className="epic-stat-value">{activeStepCount}</span>
-            <span className="epic-stat-label">Steps</span>
-          </div>
-          <div className="epic-stat">
-            <span className="epic-stat-value epic-stat-done">{doneCount}</span>
-            <span className="epic-stat-label">Done</span>
-          </div>
-          {skippedCount > 0 && (
-            <div className="epic-stat">
-              <span className="epic-stat-value" style={{ color: "var(--muted)" }}>
-                {skippedCount}
-              </span>
-              <span className="epic-stat-label">Skipped</span>
-            </div>
+          {isImplementation ? (
+            <>
+              <div className="epic-stat">
+                <span className="epic-stat-value">{epicsTotal}</span>
+                <span className="epic-stat-label">Epics</span>
+              </div>
+              <div className="epic-stat">
+                <span className="epic-stat-value epic-stat-done">{epicsDoneCount}</span>
+                <span className="epic-stat-label">Done</span>
+              </div>
+              <div className="epic-stat">
+                <span className="epic-stat-value epic-stat-progress">{epicsInProgressCount}</span>
+                <span className="epic-stat-label">In Progress</span>
+              </div>
+              <div className="epic-stat">
+                <span className="epic-stat-value">{storiesTotal}</span>
+                <span className="epic-stat-label">Stories</span>
+              </div>
+              <div className="epic-stat">
+                <span className="epic-stat-value">{implementationProgressPercent}%</span>
+                <span className="epic-stat-label">Complete</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="epic-stat">
+                <span className="epic-stat-value">{activeStepCount}</span>
+                <span className="epic-stat-label">Steps</span>
+              </div>
+              <div className="epic-stat">
+                <span className="epic-stat-value epic-stat-done">{doneCount}</span>
+                <span className="epic-stat-label">Done</span>
+              </div>
+              {skippedCount > 0 && (
+                <div className="epic-stat">
+                  <span className="epic-stat-value" style={{ color: "var(--muted)" }}>
+                    {skippedCount}
+                  </span>
+                  <span className="epic-stat-label">Skipped</span>
+                </div>
+              )}
+              <div className="epic-stat">
+                <span className="epic-stat-value">{workflowProgressPercent}%</span>
+                <span className="epic-stat-label">Complete</span>
+              </div>
+            </>
           )}
-          <div className="epic-stat">
-            <span className="epic-stat-value">
-              {activeStepCount > 0 ? Math.round((doneCount / activeStepCount) * 100) : 0}%
-            </span>
-            <span className="epic-stat-label">Complete</span>
-          </div>
         </div>
         <div className="epic-progress-bar">
           <div
             className="epic-progress-fill"
             style={{
-              width: `${activeStepCount > 0 ? Math.round((doneCount / activeStepCount) * 100) : 0}%`,
+              width: `${isImplementation ? implementationProgressPercent : workflowProgressPercent}%`,
             }}
           />
         </div>
       </section>
 
-      <section className="panel reveal delay-1">
-        <h2>Steps</h2>
+      {isImplementation && (
+        <section className="panel reveal delay-1">
+          <h2>Epics</h2>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Epic</th>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Retrospective</th>
+                  <th>Stories</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedEpics.map((epic, index) => (
+                  <tr key={epic.id}>
+                    <td>
+                      <span
+                        className={`improvement-step-number${epic.status === "done" ? " improvement-step-number-done" : ""}`}
+                      >
+                        {index + 1}
+                      </span>
+                    </td>
+                    <td>
+                      <Link params={{ epicId: epic.id }} to="/epic/$epicId">
+                        {epicLabels.get(epic.id) ?? epic.id}
+                      </Link>
+                    </td>
+                    <td>
+                      <StatusBadge status={epic.status} />
+                    </td>
+                    <td>
+                      <StatusBadge status={epic.lifecycleSteps["bmad-retrospective"]} />
+                    </td>
+                    <td>{epic.storyCount}</td>
+                  </tr>
+                ))}
+                {sortedEpics.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>No epics found in sprint status</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <section className="panel reveal delay-2">
+        <h2>{isImplementation ? "BMAD Workflow Gates" : "Workflow Steps"}</h2>
         <div className="table-wrap">
           <table>
             <thead>
@@ -248,7 +361,7 @@ function WorkflowPhaseDetailPage() {
                       </span>
                     </td>
                     <td>
-                      <strong>{step.name}</strong>
+                      <WorkflowStepNameLink detailParams={detailParams} step={step} />
                     </td>
                     <td>{step.description}</td>
                     <td>
@@ -320,27 +433,6 @@ function WorkflowPhaseDetailPage() {
                             ◉
                           </Link>
                         ) : null}
-                        {detailParams ? (
-                          <Link
-                            params={{
-                              phaseId: detailParams.phaseId,
-                              stepId: detailParams.stepId,
-                            }}
-                            style={{
-                              fontSize: "0.75rem",
-                              color: "var(--highlight)",
-                              textDecoration: "none",
-                              border: "1px solid rgba(46,196,182,0.35)",
-                              borderRadius: "4px",
-                              padding: "0.15rem 0.45rem",
-                              whiteSpace: "nowrap",
-                            }}
-                            title={`View details for ${step.name}`}
-                            to="/workflow/$phaseId/$stepId"
-                          >
-                            Details
-                          </Link>
-                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -355,55 +447,6 @@ function WorkflowPhaseDetailPage() {
           </table>
         </div>
       </section>
-
-      {isImplementation && (
-        <section className="panel reveal delay-2">
-          <h2>Epics</h2>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Epic</th>
-                  <th>Name</th>
-                  <th>Status</th>
-                  <th>Retrospective</th>
-                  <th>Stories</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedEpics.map((epic, index) => (
-                  <tr key={epic.id}>
-                    <td>
-                      <span
-                        className={`improvement-step-number${epic.status === "done" ? " improvement-step-number-done" : ""}`}
-                      >
-                        {index + 1}
-                      </span>
-                    </td>
-                    <td>
-                      <Link params={{ epicId: epic.id }} to="/epic/$epicId">
-                        {epicLabels.get(epic.id) ?? epic.id}
-                      </Link>
-                    </td>
-                    <td>
-                      <StatusBadge status={epic.status} />
-                    </td>
-                    <td>
-                      <StatusBadge status={epic.lifecycleSteps["bmad-retrospective"]} />
-                    </td>
-                    <td>{epic.storyCount}</td>
-                  </tr>
-                ))}
-                {sortedEpics.length === 0 ? (
-                  <tr>
-                    <td colSpan={5}>No epics found in sprint status</td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </main>
   )
 }

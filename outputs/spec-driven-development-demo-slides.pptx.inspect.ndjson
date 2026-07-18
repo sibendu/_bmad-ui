@@ -1,0 +1,51 @@
+{"kind":"deck","id":"pr/ojuwad","name":"Deck"}
+{"kind":"layout","layoutId":"413c12a2-7acb-459a-aa58-eea425460cd2","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"1753eea6-be9b-4bbc-9c95-65f8566df4fa","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/4tvz77","slide":1,"title":"SPEC-DRIVEN DEVELOPMENT","textShapes":6}
+{"kind":"shape","id":"sh/k3qpwzix","slide":1,"bbox":[48,42,1184,1]}
+{"kind":"textbox","id":"sh/j2h8ne1c","slide":1,"text":"SPEC-DRIVEN DEVELOPMENT","textPreview":"SPEC-DRIVEN DEVELOPMENT","textChars":23,"textLines":1,"bbox":[48,58,420,22]}
+{"kind":"textbox","id":"sh/i1o7u907","slide":1,"text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[1178,58,54,22]}
+{"kind":"textbox","id":"sh/tszqtoju","slide":1,"text":"Spec-driven development\nwith BMAD","textPreview":"Spec-driven development | with BMAD","textChars":33,"textLines":2,"bbox":[48,165,910,172]}
+{"kind":"textbox","id":"sh/srqp0ji9","slide":1,"text":"A live, traceable path from delivery intent to working SaaS software","textPreview":"A live, traceable path from delivery intent to working SaaS software","textChars":68,"textLines":1,"bbox":[52,374,760,48]}
+{"kind":"shape","id":"sh/7qh8re1o","slide":1,"bbox":[52,475,474,5]}
+{"kind":"textbox","id":"sh/6p87y903","slide":1,"text":"Intent  →  Specification  →  Agentic execution  →  Evidence  →  Product","textPreview":"Intent  →  Specification  →  Agentic execution  →  Evidence  →  Product","textChars":71,"textLines":1,"bbox":[52,510,1010,35]}
+{"kind":"textbox","id":"sh/hwjqxojq","slide":1,"text":"A practical demonstration for technology and business leaders","textPreview":"A practical demonstration for technology and business leaders","textChars":61,"textLines":1,"bbox":[52,608,650,25]}
+{"kind":"notes","id":"nt/4tvz77","slide":1,"text":""}
+{"kind":"slide","id":"sl/h7kvcw","slide":2,"title":"SPEC-DRIVEN DEVELOPMENT","textShapes":9}
+{"kind":"shape","id":"sh/oz6xcnyl","slide":2,"bbox":[48,42,1184,1]}
+{"kind":"textbox","id":"sh/3yxwjix0","slide":2,"text":"SPEC-DRIVEN DEVELOPMENT","textPreview":"SPEC-DRIVEN DEVELOPMENT","textChars":23,"textLines":1,"bbox":[48,58,420,22]}
+{"kind":"textbox","id":"sh/2xofadgf","slide":2,"text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[1178,58,54,22]}
+{"kind":"textbox","id":"sh/dozepsf2","slide":2,"text":"AI speed needs an\nengineering contract.","textPreview":"AI speed needs an | engineering contract.","textChars":39,"textLines":2,"bbox":[48,128,620,150]}
+{"kind":"textbox","id":"sh/c36xgnyh","slide":2,"text":"BMAD is the method used in this demo.","textPreview":"BMAD is the method used in this demo.","textChars":37,"textLines":1,"bbox":[48,322,580,34]}
+{"kind":"textbox","id":"sh/b2xwnixw","slide":2,"text":"The specification defines scope, constraints, acceptance boundaries, and the evidence expected from the work.","textPreview":"The specification defines scope, constraints, acceptance boundaries, and the evidence expected from the work.","textChars":109,"textLines":1,"bbox":[48,379,560,92]}
+{"kind":"shape","id":"sh/q1ofexgr","slide":2,"bbox":[720,126,464,384]}
+{"kind":"textbox","id":"sh/tsved8zy","slide":2,"text":"The live demo","textPreview":"The live demo","textChars":13,"textLines":1,"bbox":[762,168,310,30]}
+{"kind":"textbox","id":"sh/s7md43yd","slide":2,"text":"Story 4.3","textPreview":"Story 4.3","textChars":9,"textLines":1,"bbox":[762,237,280,46]}
+{"kind":"textbox","id":"sh/a987qt4f","slide":2,"text":"Admin user management\nlist · edit · view roles","textPreview":"Admin user management | list · edit · view roles","textChars":46,"textLines":2,"bbox":[762,302,320,66]}
+{"kind":"textbox","id":"sh/bahojyl0","slide":2,"text":"A bounded story is the bridge between human intent and agentic implementation.","textPreview":"A bounded story is the bridge between human intent and agentic implementation.","textChars":78,"textLines":1,"bbox":[762,414,340,54]}
+{"kind":"notes","id":"nt/h7kvcw","slide":2,"text":""}
+{"kind":"slide","id":"sl/aqrm2d","slide":3,"title":"OPERATING MODEL","textShapes":9}
+{"kind":"shape","id":"sh/5sb2hwvu","slide":3,"bbox":[48,42,1184,1]}
+{"kind":"textbox","id":"sh/i5kj6hc3","slide":3,"text":"OPERATING MODEL","textPreview":"OPERATING MODEL","textChars":15,"textLines":1,"bbox":[48,58,420,22]}
+{"kind":"textbox","id":"sh/36t0fmdo","slide":3,"text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[1178,58,54,22]}
+{"kind":"textbox","id":"sh/svm1cbu5","slide":3,"text":"One workflow is a\ncontrolled starting point.","textPreview":"One workflow is a | controlled starting point.","textChars":44,"textLines":2,"bbox":[48,114,740,142]}
+{"kind":"textbox","id":"sh/dwv2lgvq","slide":3,"text":"This demonstration applies BMAD to a\nmedium-scale, web-oriented SaaS project.","textPreview":"This demonstration applies BMAD to a | medium-scale, web-oriented SaaS project.","textChars":77,"textLines":2,"bbox":[48,290,620,60]}
+{"kind":"shape","id":"sh/qtkja1cf","slide":3,"bbox":[48,365,315,38]}
+{"kind":"textbox","id":"sh/rutkj6d0","slide":3,"text":"MEDIUM-SCALE WEB / SAAS","textPreview":"MEDIUM-SCALE WEB / SAAS","textChars":23,"textLines":1,"bbox":[62,373,287,20]}
+{"kind":"textbox","id":"sh/0zm1gbuh","slide":3,"text":"Enterprise reality often needs a portfolio of tailored workflows—not one universal recipe.","textPreview":"Enterprise reality often needs a portfolio of tailored workflows—not one universal recipe.","textChars":90,"textLines":1,"bbox":[48,440,560,65]}
+{"kind":"shape","id":"sh/10v2pgv2","slide":3,"bbox":[744,126,440,402]}
+{"kind":"textbox","id":"sh/hcvi5sjq","slide":3,"text":"Where tailored workflows matter","textPreview":"Where tailored workflows matter","textChars":31,"textLines":1,"bbox":[784,170,330,30]}
+{"kind":"textbox","id":"sh/wbm1cni5","slide":3,"text":"Complex distributed architectures\n\nBrownfield change and modernization\n\nOn-premise, SaaS, and hybrid estates\n\nLegacy risk, integration, and migration","textPreview":"Complex distributed architectures |  | Brownfield change and modernization |  | On-premise, SaaS, and hybrid estates |  | Legacy risk, in...","textChars":149,"textLines":7,"bbox":[784,232,340,210]}
+{"kind":"textbox","id":"sh/vad03i1k","slide":3,"text":"The discipline is transferable; the workflow must fit the system and its risk.","textPreview":"The discipline is transferable; the workflow must fit the system and its risk.","textChars":78,"textLines":1,"bbox":[48,612,1030,27]}
+{"kind":"notes","id":"nt/aqrm2d","slide":3,"text":""}
+{"kind":"slide","id":"sl/bvodpe","slide":4,"title":"CLOSING PERSPECTIVE","textShapes":7}
+{"kind":"shape","id":"sh/qdcru9oz","slide":4,"bbox":[48,42,1184,1]}
+{"kind":"textbox","id":"sh/dg3a547q","slide":4,"text":"CLOSING PERSPECTIVE","textPreview":"CLOSING PERSPECTIVE","textChars":19,"textLines":1,"bbox":[48,58,420,22]}
+{"kind":"textbox","id":"sh/cfu9wz65","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[1178,58,54,22]}
+{"kind":"textbox","id":"sh/3q1szup8","slide":4,"text":"Scale AI delivery\nwithout losing control.","textPreview":"Scale AI delivery | without losing control.","textChars":41,"textLines":2,"bbox":[48,140,830,150]}
+{"kind":"textbox","id":"sh/ipsr6po3","slide":4,"text":"The operating model links strategy, architecture, execution, risk, and evidence.","textPreview":"The operating model links strategy, architecture, execution, risk, and evidence.","textChars":80,"textLines":1,"bbox":[52,327,780,38]}
+{"kind":"shape","id":"sh/5cja147e","slide":4,"bbox":[52,412,1140,1]}
+{"kind":"textbox","id":"sh/4ra9sz6t","slide":4,"text":"For this web-oriented SaaS project, BMAD makes the path visible.","textPreview":"For this web-oriented SaaS project, BMAD makes the path visible.","textChars":64,"textLines":1,"bbox":[52,452,800,33]}
+{"kind":"textbox","id":"sh/vm1svapc","slide":4,"text":"For complex enterprises, I apply the same controls through tailored workflows for the architecture, legacy estate, delivery context, and risk profile at hand.","textPreview":"For complex enterprises, I apply the same controls through tailored workflows for the architecture, legacy estate, delivery context, and ...","textChars":158,"textLines":1,"bbox":[52,512,1040,66]}
+{"kind":"textbox","id":"sh/ul8r2por","slide":4,"text":"25+ years across business and technology contexts — now applied to agentic, spec-driven delivery.","textPreview":"25+ years across business and technology contexts — now applied to agentic, spec-driven delivery.","textChars":97,"textLines":1,"bbox":[52,625,1040,23]}
+{"kind":"notes","id":"nt/bvodpe","slide":4,"text":""}
