@@ -1,0 +1,27 @@
+Previous prompt context:
+Previous prompt context:
+Previous prompt context:
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-code-review 5-5-provide-custom-theme-extension-documentation
+Model: gpt-5.5
+Reasoning: high
+Story: 5-5-provide-custom-theme-extension-documentation
+
+
+---
+Follow-up instruction:
+The document created says - copy `apps/web/public/theme-custom-example.css` to `apps/web/public/theme-custom.css`
+Please create a copy of the css showcasing a better professional look n feel of the web application. Right now it is quite plan looking, white background. Apply a more professional, aesthetic , little vibrant but elegant look and feel applying bext UX design principles and expertise.
+
+---
+Follow-up instruction:
+how to run run the web app with `THEME=custom`
+
+---
+Follow-up instruction:
+I did that but dont see any noticeable diferences

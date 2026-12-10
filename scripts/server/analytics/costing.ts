@@ -1,6 +1,8 @@
 // ── Analytics Costing Domain ──────────────────────────────────────────────
 // Types, constants, and pure functions for analytics costing and token parsing.
 
+import { DEFAULT_MODEL } from "../../../model-config.js"
+
 export type AgentSession = {
   session_id?: string
   storyId?: string | null
@@ -99,7 +101,7 @@ export type AnalyticsCostingData = {
   estimatedCostUsd: AnalyticsEstimatedCostUsdData
 }
 
-export const DEFAULT_WORKFLOW_MODEL = "gpt-5.5"
+export const DEFAULT_WORKFLOW_MODEL = DEFAULT_MODEL
 
 export const DEFAULT_STAGE_MODELS = {
   planning: DEFAULT_WORKFLOW_MODEL,

@@ -1,5 +1,6 @@
 import { rootRoute } from "./__root"
 import { agentsRoute } from "./agents"
+import { agentChatRoute } from "./agents.$agentId.chat"
 import { analyticsLayoutRoute } from "./analytics"
 import { analyticsDashboardRoute } from "./analytics-dashboard"
 import { analyticsEpicDetailRoute } from "./analytics-epic-detail"
@@ -39,6 +40,7 @@ export const routeTree = rootRoute.addChildren([
   docsRoute,
   docDetailRoute,
   agentsRoute,
+  agentChatRoute,
   workflowLayoutRoute.addChildren([
     workflowIndexRoute,
     workflowPhaseRoute,

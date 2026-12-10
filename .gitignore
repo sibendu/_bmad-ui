@@ -40,3 +40,6 @@ test-results/
 playwright-report/
 blob-report/
 
+# Local agent chat transcripts
+**/projects/*/agent-conversations/
+

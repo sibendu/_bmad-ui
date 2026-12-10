@@ -1,0 +1,14 @@
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-brainstorming
+Model: gpt-6.1-sol
+Reasoning: high
+
+Additional instructions:
+Use Ideate for me mode. Review the SaaS Monolith PRD, completed Epics 1–6, and the current app. Identify unmet user needs and brainstorm features that build on what already exists. Treat Epics 7 and 8 as deferred and flag ideas that depend on them.
+
+After brainstorming, shortlist the three strongest candidates. For each, give the user problem, why it matters, a small first release, and any dependencies. Recommend one candidate for Epic 9 and explain why it’s worth doing next. Keep this session to ideation and leave the backlog unchanged.

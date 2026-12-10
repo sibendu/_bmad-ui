@@ -221,9 +221,10 @@ export function buildAgentCommand(
 	model: string,
 	promptFilePath: string,
 	reasoningEffort: string | null = null,
+	commandTemplate = process.env.BMAD_AGENT_COMMAND_TEMPLATE,
 ): string {
 	const template =
-		process.env.BMAD_AGENT_COMMAND_TEMPLATE ||
+		commandTemplate ||
 		'copilot --model "{model}" {reasoningArgs} --allow-all-tools --no-ask-user --no-color --plain-diff -p "$(cat "{promptFile}")"';
 	const reasoningArgs = buildReasoningCommandArgs(model, reasoningEffort);
 	const reasoningParamName = getReasoningParameterName(model);

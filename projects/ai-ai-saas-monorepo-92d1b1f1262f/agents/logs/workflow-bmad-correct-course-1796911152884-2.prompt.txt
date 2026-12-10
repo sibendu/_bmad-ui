@@ -1,0 +1,28 @@
+Previous prompt context:
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-correct-course
+Model: gpt-6.2-sol
+Reasoning: medium
+
+Additional instructions:
+Use Batch mode to propose Epic 9 — Protected Module Starter for the Scratch starter kit in SaaS Monolith. Use the third candidate in `_bmad-output/brainstorming/brainstorm-epic-9-feature-ideas-2026-12-10/brainstorm.html`.
+
+The outcome is that a developer can copy one working module, adapt it, and verify who can access it. Propose three stories with testable acceptance criteria:
+
+- **9.1 — Build a protected example module.** Provide one copyable, read-only page with typed synthetic data inside the existing themed AppShell. Reuse the session and server-side authorization patterns. Verify that a user without access is denied even when opening the route directly.
+- **9.2 — Wire the module into role-based navigation.** Configure an example group-to-role-to-module grant using the existing access model. Verify that granted users see the module in the menu and users without the grant do not.
+- **9.3 — Document how to copy and remove the module.** Write a short walkthrough covering the route, data, access grant, and menu entry. Validate the walkthrough locally with seeded accounts.
+
+Reuse the existing features from Epics 3–6. Keep Epics 7 and 8 deferred and scope the first release to local validation with synthetic data.
+
+Show the proposal for my approval. After approval, append Epic 9 and its stories to the existing `EPICS-AND-STORIES.md` and add them as `backlog` in `sprint-status.yaml`. Preserve all existing entries and statuses. Stop after the planning edits.
+
+
+---
+Follow-up instruction:
+yes

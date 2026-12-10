@@ -1,5 +1,6 @@
 // biome-ignore lint/performance/noBarrelFile: attachApi coordinator — not a pure re-export barrel
 import type { ViteDevServer } from "vite";
+import { handleAgentChatRoutes } from "./agent-chat.js";
 import { handleOverviewRoutes } from "./overview.js";
 import { handleSessionRoutes } from "./sessions.js";
 import { handleOrchestratorRoutes } from "./orchestrator.js";
@@ -21,6 +22,7 @@ export function attachApi(server: ViteDevServer): void {
 
       const requestUrl = new URL(req.url, "http://localhost");
 
+      if (await handleAgentChatRoutes(requestUrl, req, res)) return;
       if (await handleOverviewRoutes(requestUrl, req, res)) return;
       if (await handleSessionRoutes(requestUrl, req, res)) return;
       if (await handleOrchestratorRoutes(requestUrl, req, res)) return;

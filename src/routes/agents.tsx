@@ -1,69 +1,30 @@
-import { createRoute } from "@tanstack/react-router"
+import { createRoute, Link } from "@tanstack/react-router"
+import { AGENT_CATALOG, type AgentEntry } from "../lib/agent-catalog"
+import { IS_LOCAL_MODE, PROD_DISABLED_TITLE } from "../lib/mode"
 import { rootRoute } from "./__root"
 
-type AgentEntry = {
-  id: string
-  name: string
-  title: string
-  icon: string
-  role: string
-  description: string
+function ConversationIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="18"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.7"
+      viewBox="0 0 24 24"
+      width="18"
+    >
+      <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-3.2A7.5 7.5 0 1 1 20 11.5Z" />
+      <path d="M9 11.5h7" />
+    </svg>
+  )
 }
-
-const AGENT_CATALOG: AgentEntry[] = [
-  {
-    id: "bmad-agent-analyst",
-    name: "Mary",
-    title: "Business Analyst",
-    icon: "📊",
-    role: "Strategic Business Analyst + Requirements Expert",
-    description:
-      "Market research, competitive analysis, requirements elicitation, domain expertise",
-  },
-  {
-    id: "bmad-agent-tech-writer",
-    name: "Paige",
-    title: "Technical Writer",
-    icon: "📚",
-    role: "Technical Documentation Specialist + Knowledge Curator",
-    description: "Documentation, Mermaid diagrams, standards compliance, concept explanation",
-  },
-  {
-    id: "bmad-agent-pm",
-    name: "John",
-    title: "Product Manager",
-    icon: "📋",
-    role: "Product Manager",
-    description: "PRD creation, requirements discovery, stakeholder alignment, user interviews",
-  },
-  {
-    id: "bmad-agent-ux-designer",
-    name: "Sally",
-    title: "UX Designer",
-    icon: "🎨",
-    role: "User Experience Designer + UI Specialist",
-    description: "User research, interaction design, UI patterns, experience strategy",
-  },
-  {
-    id: "bmad-agent-architect",
-    name: "Winston",
-    title: "Architect",
-    icon: "🏗️",
-    role: "System Architect + Technical Design Leader",
-    description: "Distributed systems, cloud infrastructure, API design, scalable patterns",
-  },
-  {
-    id: "bmad-agent-dev",
-    name: "Amelia",
-    title: "Developer Agent",
-    icon: "💻",
-    role: "Senior Software Engineer",
-    description: "Story execution, test-driven development, code implementation",
-  },
-]
 
 function AgentCard(props: { agent: AgentEntry }) {
   const { agent } = props
+  const chatLabel = `Start conversation with ${agent.name}`
   return (
     <div
       className="panel"
@@ -76,19 +37,35 @@ function AgentCard(props: { agent: AgentEntry }) {
         gap: "0.5rem",
       }}
     >
-      <div style={{ fontSize: "2rem", lineHeight: 1 }}>{agent.icon}</div>
-      <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text)" }}>
-        {agent.name}
-        <span
-          style={{
-            marginLeft: "0.5rem",
-            fontSize: "0.8rem",
-            color: "var(--highlight)",
-            fontWeight: 500,
-          }}
-        >
-          {agent.title}
+      <div className="agent-card-header">
+        <span aria-hidden="true" className="agent-card-icon">
+          {agent.icon}
         </span>
+        <div>
+          <h3 className="agent-card-name">{agent.name}</h3>
+          <span className="agent-card-title">{agent.title}</span>
+        </div>
+        {IS_LOCAL_MODE ? (
+          <Link
+            aria-label={chatLabel}
+            className="agent-conversation-link"
+            params={{ agentId: agent.id }}
+            title={chatLabel}
+            to="/agents/$agentId/chat"
+          >
+            <ConversationIcon />
+          </Link>
+        ) : (
+          <button
+            aria-label={chatLabel}
+            className="agent-conversation-link"
+            disabled
+            title={PROD_DISABLED_TITLE}
+            type="button"
+          >
+            <ConversationIcon />
+          </button>
+        )}
       </div>
       <div style={{ fontSize: "0.8rem", color: "var(--muted)", fontStyle: "italic" }}>
         {agent.role}
@@ -131,7 +108,7 @@ function AgentsPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
           gap: "1.25rem",
         }}
       >

@@ -51,9 +51,15 @@ export default defineConfig({
   server: {
     fs: {
       allow: ["..", "../..", configuredProjectRoot, configuredStateDir],
+      deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/agent-conversations/**"],
     },
     watch: {
-      ignored: ["**/agents/**", "**/projects/*/agents/**", "**/projects/*/agents/**/*"],
+      ignored: [
+        "**/agents/**",
+        "**/projects/*/agents/**",
+        "**/projects/*/agents/**/*",
+        "**/agent-conversations/**",
+      ],
     },
   },
   test: {

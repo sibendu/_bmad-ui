@@ -55,6 +55,12 @@ State is now automatically scoped per tracked project using `BMAD_PROJECT_ROOT`,
 
 If omitted, the base directory defaults to this `_bmad-ui` folder.
 
+## Agent Catalog Conversations
+
+In local mode, select the chat icon on an agent's catalog card to open its chat. Each project keeps one conversation per agent. Follow-up messages use the earlier exchanges for context. Select **Reset chat** when the agent is idle to delete the saved conversation and start fresh. The selected agent's BMAD skill must be available to the configured runner.
+
+Chat uses the dashboard's default model and the tools and permissions configured for the runner. Review your draft before sending. The microphone uses your browser's speech recognition and adds editable text to the same message box. Browser support and permission settings determine whether dictation is available.
+
 ## Documentation Folders
 
 The Documentation page always includes the project root `README.md`. Additional documentation roots are configured from a project-level YAML file:
@@ -110,8 +116,7 @@ The top-right theme toggle switches between `dark` and `light`, with `dark` as t
 - Added `BMAD_PROJECT_ROOT` support so this UI can run outside the target project while tracking the selected project.
 - Added optional `BMAD_UI_PROJECT_STATE_DIR` support to separate UI state from the tracked project.
 - Updated runtime command execution for Codex CLI, including `{projectRoot}` and `{reasoningArgs}` placeholders.
-- Added GPT-5 model options used by Codex CLI, including `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`.
-- Added configurable reasoning effort support for GPT-5 style models.
+- Updated **Run Agent** to offer GPT-6.2 Sol (default), GPT-6.2 Astra, GPT-6.1 Terra, GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, GPT-6 Luna, and GPT-5.6 Luna with their supported Codex reasoning levels.
 - Added prompt-based story-id inference for `bmad-quick-dev`, including human references like `Story 1.6`.
 - Fixed epics fallback parsing so epic-level status lines do not overwrite the preceding story status on the Board.
 - Fixed project/session filtering so the UI does not show BMAD UI project artifacts when tracking the SaaS monorepo.

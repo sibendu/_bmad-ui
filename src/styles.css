@@ -1743,6 +1743,96 @@ pre.chat-bubble-content {
   cursor: not-allowed;
 }
 
+.agent-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.agent-card-icon {
+  flex: none;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.agent-card-name {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.1rem;
+}
+
+.agent-card-title {
+  color: var(--highlight);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.agent-conversation-link {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--highlight);
+}
+
+.agent-conversation-link:hover,
+.agent-conversation-link:focus-visible {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+
+body:has(.agent-chat-layout),
+.app-layout:has(.agent-chat-layout) {
+  min-height: 0;
+}
+
+.app-content:has(> .agent-chat-layout) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.agent-chat-layout {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.agent-chat-layout h1 {
+  margin: 0;
+}
+
+.agent-chat-turn {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.agent-chat-status {
+  margin: 0.2rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.agent-chat-form textarea {
+  min-width: 0;
+}
+
+.agent-chat-form button {
+  flex-shrink: 0;
+}
+
+.agent-chat-mic[aria-pressed="true"] {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+
 .grid {
   display: grid;
   gap: 1rem;
