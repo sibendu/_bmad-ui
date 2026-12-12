@@ -10,6 +10,7 @@ import {
 	getReasoningParameterName,
 } from "../../../model-config.js";
 import { updateSprintStoryStatus } from "../epics/index.js";
+import { getV7Project } from "../bmad-v7.js";
 import { persistRuntimeState, type RuntimeSession, type RuntimeState } from "./state.js";
 import type { SessionAnalyticsData } from "../analytics/index.js";
 
@@ -268,6 +269,7 @@ type SessionAnalyticsHandlers = {
 };
 
 export async function startRuntimeSession(session: RuntimeSession, analytics: SessionAnalyticsHandlers): Promise<void> {
+	const v7 = getV7Project();
 	session.status = "running";
 	session.startedAt = new Date().toISOString();
 	session.endedAt = null;
@@ -277,7 +279,7 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 
 	// Auto-update sprint-status.yaml when a dev implementation session starts
 	if (
-		(session.skill === "bmad-dev-story" || session.skill === "bmad-quick-dev") &&
+		!v7 && (session.skill === "bmad-dev-story" || session.skill === "bmad-quick-dev") &&
 		session.storyId
 	) {
 		await updateSprintStoryStatus(session.storyId, "in-progress");
@@ -406,7 +408,7 @@ export async function startRuntimeSession(session: RuntimeSession, analytics: Se
 		runningSessionProcesses.delete(session.id);
 
 		// Auto-update sprint-status.yaml when an implementation or review session ends
-		if (!isCancelled && session.storyId) {
+		if (!v7 && !isCancelled && session.storyId) {
 			if (
 				(session.skill === "bmad-dev-story" ||
 					session.skill === "bmad-quick-dev") &&

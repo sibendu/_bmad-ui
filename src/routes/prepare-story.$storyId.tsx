@@ -6,7 +6,7 @@ import type { StoryPreviewResponse } from "../types"
 import { rootRoute } from "./__root"
 
 const HTTP_CONFLICT = 409
-const STORY_TICKET_REGEX = /^(\d+)-(\d+)-/
+const STORY_TICKET_REGEX = /^(\d+)-(\d+[a-z]*)-/
 
 type PrepareStorySearch = {
   skill: "bmad-create-story" | "bmad-dev-story"
@@ -20,7 +20,7 @@ const SKILL_CONFIG = {
       "Review the planned story below before starting the create-story workflow. This workflow will generate a detailed implementation specification from this epic story.",
     cta: "Start Create Story",
     contentKey: "planning" as const,
-    emptyMessage: "No planning content found for this story in epics.md.",
+    emptyMessage: "No planning content found for this story.",
   },
   "bmad-dev-story": {
     heading: "Prepare Development",

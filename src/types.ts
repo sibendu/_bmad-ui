@@ -81,6 +81,7 @@ export type AgentRunGroup = {
 }
 
 export type OverviewResponse = {
+  bmadVersion?: 7
   steps: Array<{
     skill: StoryWorkflowStepSkill
     label: string
@@ -146,6 +147,7 @@ export type OverviewResponse = {
 }
 
 export type StoryDetailResponse = {
+  bmadVersion?: 7
   story: {
     id: string
     status: StoryStatus

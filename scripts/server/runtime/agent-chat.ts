@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { AgentChatTurn } from "../../../src/lib/agent-chat.js";
 import type { AgentEntry } from "../../../src/lib/agent-catalog.js";
+import { v7Workflow } from "../../../src/lib/bmad-workflows.js";
 import { DEFAULT_MODEL, getDefaultReasoningEffort } from "../../../model-config.js";
+import { getV7Project } from "../bmad-v7.js";
 import { projectRoot } from "../paths.js";
 import { buildAgentCommand } from "./sessions.js";
 
@@ -58,7 +60,8 @@ export async function runConversationTurn(
   previousTurns: AgentChatTurn[],
   message: string,
 ): Promise<string> {
-  const prompt = buildConversationPrompt(agent, previousTurns, message);
+  const skill = getV7Project() ? v7Workflow(agent.id).skill : agent.id;
+  const prompt = buildConversationPrompt({ ...agent, id: skill }, previousTurns, message);
   const configuredTemplate = process.env.BMAD_AGENT_COMMAND_TEMPLATE?.trim();
   const tempDir = await mkdtemp(path.join(tmpdir(), "bmad-chat-"));
   try {

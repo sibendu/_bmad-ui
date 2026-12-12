@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { listArtifactFiles } from "../artifacts.js";
+import { loadV7Tree } from "../bmad-v7.js";
 import { localEventsPathFromLogPath } from "../logs/events.js";
 import {
 	agentsDir,
@@ -177,12 +178,13 @@ export function inferStoryIdFromText(
 	if (sprintStoryIds.length === 0) {
 		return null;
 	}
-	const fullIdMatch = text.match(/\b(\d+-\d+-[a-z0-9-]+)\b/i);
+	const fullIdMatch = text.match(/\b(\d+-\d+[a-z]*-[a-z0-9-]+)\b/i);
 	if (fullIdMatch) {
-		return findStoryIdByPrefix(fullIdMatch[1], sprintStoryIds);
+		const storyId = findStoryIdByPrefix(fullIdMatch[1], sprintStoryIds);
+		if (storyId) return storyId;
 	}
 
-	const ticketMatch = text.match(/\bstory\s+(\d+)\.(\d+)\b/i);
+	const ticketMatch = text.match(/(?:\bstory|\/bmad-(?:build(?:-auto)?|code-review|agent-po))\s+(\d+)\.(\d+[a-z]*)\b/i);
 	if (ticketMatch) {
 		return findStoryIdByPrefix(`${ticketMatch[1]}-${ticketMatch[2]}`, sprintStoryIds);
 	}
@@ -235,6 +237,8 @@ async function inferStoryIdForSession(
 }
 
 async function loadKnownStoryIds(): Promise<string[]> {
+	const tree = await loadV7Tree();
+	if (tree) return tree.epics.flatMap((epic) => epic.stories.map((story) => story.id));
 	const seen = new Set<string>();
 
 	const addStoryId = (storyId: string) => {

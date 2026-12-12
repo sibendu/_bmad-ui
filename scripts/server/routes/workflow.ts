@@ -3,6 +3,8 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
+import { v7Workflow } from "../../../src/lib/bmad-workflows.js";
+import { getV7Project, getV7Story, loadV7Tree, v7StoryDependencies } from "../bmad-v7.js";
 import {
   DEFAULT_WORKFLOW_MODEL,
   getEpicIdFromStoryId,
@@ -300,10 +302,13 @@ export async function buildWorkflowStepDetailPayload(
   }
 
   const isCompleted = artifactStatus === "present";
+  const v7 = getV7Project();
+  const workflow = v7 ? v7Workflow(meta.step.skill) : null;
   return {
     phase: meta.phase,
     step: {
       ...meta.step,
+      ...(workflow ? { skill: workflow.skill } : {}),
       isCompleted,
       isSkipped,
     },
@@ -312,7 +317,13 @@ export async function buildWorkflowStepDetailPayload(
       filePath,
       markdownContent,
     },
-    skillSummary: meta.skillSummary,
+    skillSummary: workflow && v7 ? {
+      overview: workflow.task ?? meta.step.description,
+      questionThemes: [],
+      sourceFiles: [".agents/skills", ".claude/skills", ".github/skills"]
+        .map((folder) => `${folder}/${workflow.skill}/SKILL.md`)
+        .filter((file) => existsSync(path.join(v7.root, file))).slice(0, 1),
+    } : meta.skillSummary,
   };
 }
 
@@ -320,14 +331,16 @@ const MAX_CUSTOM_PROMPT_LENGTH = 10_000;
 const EXCLUSIVE_SKILLS = new Set([
   "bmad-quick-dev",
   "bmad-dev-story",
+  "bmad-build",
   "bmad-code-review",
 ]);
-const STORY_SLUG_REGEX = /\b(\d+-\d+-[a-z0-9][a-z0-9-]*)\b/i;
-const STORY_LABEL_REGEX = /\bstory\s+(\d+)\.(\d+)\b/i;
+const STORY_SLUG_REGEX = /\b(\d+-\d+[a-z]*-[a-z0-9][a-z0-9-]*)\b/i;
+const STORY_LABEL_REGEX = /\bstory\s+(\d+)\.(\d+[a-z]*)\b/i;
 const STORY_TARGET_SKILLS = new Set([
   "bmad-quick-dev",
   "bmad-create-story",
   "bmad-dev-story",
+  "bmad-build",
   "bmad-code-review",
 ]);
 const PROJECT_SCAN_BOUNDARY_INSTRUCTIONS = [
@@ -344,6 +357,13 @@ async function inferStoryIdFromPrompt(
 ): Promise<string | null> {
   if (!prompt || !STORY_TARGET_SKILLS.has(skill)) {
     return null;
+  }
+
+  const ref = prompt.match(/^\s*\/bmad-[a-z-]+\s+(\d+\.\d+[a-z]*)\b/im)?.[1];
+  if (ref) {
+    const tree = await loadV7Tree();
+    const story = tree?.epics.flatMap((epic) => epic.stories).find((ticket) => ticket.ref === ref);
+    if (story) return story.id;
   }
 
   const commandPattern = new RegExp(`^\\s*/${skill}\\s+(${STORY_SLUG_REGEX.source})`, "im");
@@ -383,12 +403,9 @@ export async function handleWorkflowRoutes(
         res.end(JSON.stringify({ error: "valid stepId is required" }));
         return true;
       }
-      const skipFilePath = path.join(
-        artifactsRoot,
-        "planning-artifacts",
-        `${stepId}.skipped`,
-      );
-      await mkdir(planningArtifactsDir, { recursive: true });
+      const folder = getV7Project()?.initiative ?? planningArtifactsDir;
+      const skipFilePath = path.join(folder, `${stepId}.skipped`);
+      await mkdir(folder, { recursive: true });
       await writeFile(skipFilePath, "", "utf8");
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "skipped", stepId }));
@@ -409,13 +426,12 @@ export async function handleWorkflowRoutes(
         res.end(JSON.stringify({ error: "valid stepId is required" }));
         return true;
       }
-      const skipFilePath = path.join(
-        artifactsRoot,
-        "planning-artifacts",
-        `${stepId}.skipped`,
-      );
-      if (existsSync(skipFilePath)) {
-        await unlink(skipFilePath);
+      const folders = new Set([planningArtifactsDir, getV7Project()?.initiative]);
+      for (const folder of folders) {
+        if (!folder) continue;
+        await unlink(path.join(folder, `${stepId}.skipped`)).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+        });
       }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "unskipped", stepId }));
@@ -428,18 +444,12 @@ export async function handleWorkflowRoutes(
 
   if (requestUrl.pathname === "/api/artifacts/files" && req.method === "GET") {
     const dir = requestUrl.searchParams.get("dir") ?? "planning";
-    const dirPath = path.join(
-      artifactsRoot,
-      dir === "implementation" ? "implementation-artifacts" : "planning-artifacts",
-    );
     try {
-      const files = existsSync(dirPath)
-        ? (await listArtifactFiles(
+      const files = (await listArtifactFiles(
             dir === "implementation"
               ? "implementation-artifacts"
               : "planning-artifacts",
-          )).map((file) => file.relativePath)
-        : [];
+          )).map((file) => file.relativePath);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(files));
     } catch (filesError) {
@@ -514,6 +524,20 @@ export async function handleWorkflowRoutes(
       }
 
       storyId = storyId ?? (await inferStoryIdFromPrompt(skill, customPrompt));
+      const project = getV7Project();
+      const tree = project && (storyId || epicId) ? await loadV7Tree(project) : null;
+      const ticket = getV7Story(tree, storyId ?? "");
+      const ticketEpic = tree?.epics.find((epic) => `epic-${epic.number}` === epicId);
+      if (tree && ((storyId && !ticket) || (epicId && !ticketEpic))) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "The selected epic or story is not in the active BMad initiative." }));
+        return true;
+      }
+      if (ticket?.status === "blocked" && EXCLUSIVE_SKILLS.has(skill)) {
+        res.writeHead(409, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "The BMad ticket is blocked." }));
+        return true;
+      }
 
       if (requestedModel && !/^[a-zA-Z0-9._:-]+$/.test(requestedModel)) {
         res.writeHead(400, { "Content-Type": "application/json" });
@@ -552,6 +576,9 @@ export async function handleWorkflowRoutes(
       if (EXCLUSIVE_SKILLS.has(skill) && runningSessionProcesses.size > 0) {
         const storeForConflictCheck = await readAnalyticsStore();
         const deps = loadStoryDependencies();
+        for (const [id, prerequisites] of Object.entries(v7StoryDependencies(tree))) {
+          deps[id] = [...new Set([...(deps[id] ?? []), ...prerequisites])];
+        }
 
         const runningStoryIds = new Set<string>();
         for (const [runId, runSess] of Object.entries(storeForConflictCheck.sessions)) {
@@ -603,16 +630,23 @@ export async function handleWorkflowRoutes(
         return true;
       }
 
-      const autoResolveInstructions = autoResolve
+      const autoResolveInstructions = autoResolve && !project
         ? buildAutoResolveInstructions(skill)
         : null;
 
+      const workflow = project ? v7Workflow(skill) : { skill, task: undefined };
+      const target = ticket?.ref ?? ticketEpic?.slug ?? storyId ?? epicId;
       const taskPrompt = [
-        storyId
-          ? `/${skill} ${storyId}`
-          : epicId
-            ? `/${skill} ${epicId}`
-            : `/${skill}`,
+        target ? `/${workflow.skill} ${target}` : `/${workflow.skill}`,
+        ...(workflow.task ? [workflow.task] : []),
+        ...(ticket ? [`Use v7 ticket ${ticket.ref} (${ticket.title}) in the active initiative.`] : []),
+        ...(ticketEpic ? [`Use epic ${ticketEpic.slug} in the active initiative.`] : []),
+        ...(project && autoResolve && skill === "bmad-code-review" ? [
+          "Run a thorough review. Resolve actionable findings and run verification. Leave any unresolved findings in the ticket plan.",
+        ] : []),
+        ...(project && customPrompt?.startsWith(`/${skill}`) ? [
+          "Treat the leading command in the additional instructions as the requested workflow action above.",
+        ] : []),
         `Model: ${skillModel}`,
         ...(reasoningEffort ? [`Reasoning: ${reasoningEffort}`] : []),
         ...(storyId ? [`Story: ${storyId}`] : []),

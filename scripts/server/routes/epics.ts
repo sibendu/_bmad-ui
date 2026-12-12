@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { loadV7Tree } from "../bmad-v7.js";
 import {
   readAnalyticsStore,
 } from "../analytics/index.js";
@@ -30,7 +31,8 @@ export async function handleEpicsRoutes(
     const epicDetailStore = await readAnalyticsStore();
     const epicDetailSessions = Object.values(epicDetailStore.sessions);
 
-    const overview = await loadSprintOverview(epicDetailSessions);
+    const tree = await loadV7Tree();
+    const overview = await loadSprintOverview(epicDetailSessions, tree);
     const epic = overview.epics.find((item) => item.number === epicNumber);
 
     if (!epic) {
@@ -47,7 +49,11 @@ export async function handleEpicsRoutes(
     let plannedStories: string[] = [];
     let parseWarning: string | null = null;
     const epicsContent = await readEpicsContent();
-    if (epicsContent) {
+    const ticketEpic = tree?.epics.find((item) => item.number === epicNumber);
+    if (ticketEpic) {
+      epicMeta = { name: ticketEpic.title, description: ticketEpic.description };
+      plannedStories = ticketEpic.stories.map((story) => story.id);
+    } else if (epicsContent) {
       try {
         epicMeta = getEpicMetadataFromMarkdown(epicsContent, epicNumber);
         plannedStories = getPlannedStoriesFromEpics(

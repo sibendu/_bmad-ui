@@ -68,7 +68,7 @@ function getBlockingStories(
   })
 }
 
-const STORY_TICKET_REGEX = /^(\d+)-(\d+)-/
+const STORY_TICKET_REGEX = /^(\d+)-(\d+[a-z]*)-/
 
 function parseStoryTicket(storyId: string): { epic: number; story: number } {
   const match = storyId.match(STORY_TICKET_REGEX)
@@ -77,7 +77,7 @@ function parseStoryTicket(storyId: string): { epic: number; story: number } {
   }
   return {
     epic: Number(match[1]),
-    story: Number(match[2]),
+    story: Number.parseInt(match[2], 10),
   }
 }
 
@@ -886,6 +886,10 @@ function EpicDetailPage() {
                     : rawDevState === "running" && !isDevAgentRunning
                       ? "not-started"
                       : rawDevState
+                const devBadgeStatus =
+                  story.status === "in-progress" && devState === "not-started"
+                    ? "in-progress"
+                    : devState
 
                 // bmad-code-review state with running session check
                 const rawReviewState = story.steps["bmad-code-review"] ?? "not-started"
@@ -987,7 +991,7 @@ function EpicDetailPage() {
                     </td>
                     <td>
                       <div className="step-cell">
-                        <StatusBadge status={devState} />
+                        <StatusBadge status={devBadgeStatus} />
                         <SessionLink session={latestDevSession} />
                         {nextSkill === "bmad-dev-story" && !isBlocked && IS_LOCAL_MODE && (
                           <Link
@@ -1030,6 +1034,18 @@ function EpicDetailPage() {
                       <div className="step-cell">
                         <StatusBadge status={reviewState} />
                         <SessionLink session={latestReviewSession} />
+                        {effectiveOverviewData?.bmadVersion === 7 &&
+                          story.status === "review" &&
+                          reviewState === "completed" &&
+                          IS_LOCAL_MODE && (
+                            <Link
+                              className="ghost"
+                              params={{ storyId: story.id }}
+                              to="/story/$storyId"
+                            >
+                              Close ticket
+                            </Link>
+                          )}
                         {nextSkill === "bmad-code-review" && (
                           <button
                             className="icon-button icon-button-play"

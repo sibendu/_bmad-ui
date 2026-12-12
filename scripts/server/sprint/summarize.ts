@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { loadV7Tree, type V7Tree } from "../bmad-v7.js";
 import { artifactsRoot, sprintStatusFile } from "../paths.js";
 import {
 	EPICS_EPIC_HEADING_REGEX,
@@ -419,7 +420,11 @@ export function summarizeSprintFromEpics(
 
 export async function loadSprintOverview(
 	sessions: SprintSessionRef[],
+	tree?: V7Tree | null,
 ): Promise<SprintOverview> {
+	const v7 = tree === undefined ? await loadV7Tree() : tree;
+	if (v7) return summarizeV7Sprint(v7, sessions);
+
 	let epicNames = new Map<number, string>();
 	let epicsContentForPlanning = (await readEpicsContent()) ?? "";
 	if (epicsContentForPlanning) {
@@ -487,6 +492,54 @@ export async function loadSprintOverview(
 
 	await applyStoryStatusOverridesFromMarkdown(overview);
 
+	return overview;
+}
+
+function summarizeV7Sprint(tree: V7Tree, sessions: SprintSessionRef[]): SprintOverview {
+	const stories: SprintOverview["stories"] = tree.epics.flatMap((epic) => epic.stories.map((ticket) => {
+		const status: StoryStatus = ticket.status === "built" || ticket.status === "in-review"
+			? "review"
+			: ticket.status === "in-progress" || ticket.status === "blocked"
+				? "in-progress"
+				: ticket.status === "done" || ticket.status === "ready-for-dev" ? ticket.status : "backlog";
+		const steps: Record<StoryWorkflowStepSkill, WorkflowStepState> = {
+			"bmad-create-story": deriveStoryStepStateFromStatus(status, "bmad-create-story"),
+			"bmad-dev-story": deriveStoryStepStateFromStatus(status, "bmad-dev-story"),
+			"bmad-code-review": status === "done" ? "completed" : "not-started",
+		};
+		for (const step of STORY_WORKFLOW_STEPS) {
+			const latest = sessions
+				.filter((session) => session.storyId === ticket.id && session.status !== "planned"
+					&& sessionMatchesStoryWorkflowStep(session.skill, step.skill))
+				.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+			if (latest?.status === "running") steps[step.skill] = "running";
+			if (step.skill === "bmad-code-review" && status === "review" && latest?.status === "completed") {
+				steps[step.skill] = "completed";
+			}
+		}
+		return { id: ticket.id, status, steps };
+	}));
+	const overview: SprintOverview = {
+		totalStories: stories.length,
+		storiesByStatus: {},
+		stories,
+		epics: tree.epics.map((epic) => ({
+			id: `epic-${epic.number}`,
+			number: epic.number,
+			name: epic.title,
+			status: epic.status === "done" || epic.status === "in-progress" ? epic.status : "backlog",
+			storyCount: 0,
+			plannedStoryCount: epic.stories.length,
+			storiesToCreate: epic.stories.filter((ticket) => ticket.status === "draft").length,
+			byStoryStatus: { backlog: 0, "ready-for-dev": 0, "in-progress": 0, review: 0, done: 0 },
+			lifecycleSteps: {
+				"bmad-sprint-status": "completed",
+				"bmad-sprint-planning": epic.status === "draft" ? "not-started" : "completed",
+				"bmad-retrospective": epic.retrospective ? "completed" : "not-started",
+			},
+		})),
+	};
+	recomputeSprintOverviewCounts(overview);
 	return overview;
 }
 

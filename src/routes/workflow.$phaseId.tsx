@@ -10,6 +10,7 @@ import { workflowLayoutRoute } from "./workflow"
 
 const HTTP_CONFLICT = 409
 const BMAD_COMMANDS_DOC_URL = "https://docs.bmad-method.org/reference/commands/"
+const BMAD_V7_SKILLS_DOC_URL = "https://docs.bmad-method.org/reference/skills-and-agents/"
 
 const VALID_PHASE_IDS = ["analysis", "planning", "solutioning", "implementation", "improvement"]
 
@@ -45,7 +46,11 @@ function WorkflowStepNameLink(props: {
   }
 
   return (
-    <a href={getBmadCommandDocUrl(step.skill)} rel="noopener noreferrer" target="_blank">
+    <a
+      href={step.commandSkill ? BMAD_V7_SKILLS_DOC_URL : getBmadCommandDocUrl(step.skill)}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
       <strong>{step.name}</strong>
     </a>
   )
@@ -74,7 +79,8 @@ function WorkflowPhaseDetailPage() {
   const { phases } = detectWorkflowStatus(
     data?.planningArtifactFiles ?? [],
     data?.implementationArtifactFiles ?? [],
-    runtimeSessions
+    runtimeSessions,
+    data?.bmadVersion
   )
 
   const phase: WorkflowPhase | undefined = phases.find((p) => p.id === phaseId)
@@ -208,18 +214,22 @@ function WorkflowPhaseDetailPage() {
 
   return (
     <main className="screen">
-      <section className="panel reveal">
-        <div className="epic-header-top">
-          <Link className="epic-back-link" to="/workflow">
-            ← Workflow
-          </Link>
+      <section
+        className={isImplementation ? "panel reveal workflow-implementation-band" : "panel reveal"}
+      >
+        <div className="workflow-phase-intro">
+          <div className="epic-header-top">
+            <Link className="epic-back-link" to="/workflow">
+              ← Workflow
+            </Link>
+          </div>
+          <p className="eyebrow">
+            Phase {phase.number}
+            {phase.isOptional ? " · optional" : ""}
+          </p>
+          <h1 className="epic-title">{phase.name}</h1>
+          <p className="epic-description">{phase.description}</p>
         </div>
-        <p className="eyebrow">
-          Phase {phase.number}
-          {phase.isOptional ? " · optional" : ""}
-        </p>
-        <h1 className="epic-title">{phase.name}</h1>
-        <p className="epic-description">{phase.description}</p>
         <div className="epic-stats">
           {isImplementation ? (
             <>
@@ -365,7 +375,9 @@ function WorkflowPhaseDetailPage() {
                     </td>
                     <td>{step.description}</td>
                     <td>
-                      <code className="improvement-step-skill">{step.skill}</code>
+                      <code className="improvement-step-skill">
+                        {step.commandSkill ?? step.skill}
+                      </code>
                     </td>
                     <td>{step.isOptional ? "Yes" : "No"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>
@@ -389,7 +401,11 @@ function WorkflowPhaseDetailPage() {
                             className="icon-button icon-button-play"
                             disabled={!IS_LOCAL_MODE || pendingSkill !== null}
                             onClick={() => void handleRunSkill(step)}
-                            title={IS_LOCAL_MODE ? `Run ${step.skill}` : PROD_DISABLED_TITLE}
+                            title={
+                              IS_LOCAL_MODE
+                                ? `Run ${step.commandSkill ?? step.skill}`
+                                : PROD_DISABLED_TITLE
+                            }
                             type="button"
                           >
                             <span aria-hidden="true" className="icon-glyph">

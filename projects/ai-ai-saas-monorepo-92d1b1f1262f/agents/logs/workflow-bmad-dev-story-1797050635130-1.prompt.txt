@@ -1,0 +1,12 @@
+Project scan boundaries:
+- Follow AGENTS.md.
+- Do not recursively scan dependency, generated, cache, virtual environment, or agent-runtime folders unless the user explicitly asks for one by name.
+- Excluded folders include node_modules, apps/*/node_modules, .venv, .git, _bmad, _bmad-ui, _bmad-output, .agents, .claude, .opencode, graphify-out, dist, build, coverage, and reports.
+- Targeted reads of specific files inside excluded folders are allowed only when the task directly concerns that file.
+
+/bmad-build 9.1
+Build the selected story and record its build outcome in its v7 ticket plan.
+Use v7 ticket 9.1 (Build a protected example module) in the active initiative.
+Model: gpt-6.2-sol
+Reasoning: high
+Story: 9-1-build-a-protected-example-module

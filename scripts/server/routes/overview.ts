@@ -29,27 +29,39 @@ import {
 } from "../analytics/index.js";
 import { readAgentSessionsFile } from "../analytics/index.js";
 import { listArtifactFiles } from "../artifacts.js";
+import { loadV7Tree, v7StoryDependencies } from "../bmad-v7.js";
 
 export async function buildOverviewPayload() {
   ensureRunningProcessStateIsFresh();
   const store = await readAnalyticsStore();
   const analyticsSessions = Object.values(store.sessions);
   await markZombieAnalyticsSessionsFailed(analyticsSessions, upsertAnalyticsSession);
-  const sprintOverview = await loadSprintOverview(analyticsSessions);
+  const tree = await loadV7Tree();
+  const sprintOverview = await loadSprintOverview(analyticsSessions, tree);
   const externalProcesses = await getExternalCliProcesses();
   const epicsContent = (await readEpicsContent()) ?? "";
-  const parsedEpicRows = parseEpicMarkdownRows(epicsContent);
+  const parsedEpicRows = tree ? tree.epics.map((epic) => ({
+    id: `epic-${epic.number}`,
+    number: epic.number,
+    label: epic.title,
+    dependsOn: tree.epics.filter((other) => epic.after.some((entry) =>
+      String(entry) === String(other.number) || entry === other.slug,
+    )).map((other) => `epic-${other.number}`),
+  })) : parseEpicMarkdownRows(epicsContent);
   const dependencyTree = {
     nodes: buildDependencyTree(parsedEpicRows, sprintOverview),
   };
   const epicConsistency = summarizeEpicConsistency(parsedEpicRows, sprintOverview);
   const currentStoryIds = new Set(sprintOverview.stories.map((story) => story.id));
+  const overrides = loadStoryDependencies();
+  const ticketDependencies = v7StoryDependencies(tree);
   const storyDependencies = Object.fromEntries(
-    Object.entries(loadStoryDependencies())
+    Object.entries({ ...ticketDependencies, ...overrides })
       .filter(([storyId]) => currentStoryIds.has(storyId))
       .map(([storyId, dependencies]) => [
         storyId,
-        dependencies.filter((dependencyId) => currentStoryIds.has(dependencyId)),
+        [...new Set([...(ticketDependencies[storyId] ?? []), ...dependencies])]
+          .filter((dependencyId) => currentStoryIds.has(dependencyId)),
       ]),
   );
 
@@ -87,6 +99,7 @@ export async function buildOverviewPayload() {
   };
 
   return {
+    ...(tree ? { bmadVersion: 7 as const } : {}),
     steps: STORY_WORKFLOW_STEPS,
     epicSteps: summarizeEpicSteps(analyticsSessions),
     sprintOverview,

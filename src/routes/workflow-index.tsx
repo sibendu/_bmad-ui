@@ -28,7 +28,8 @@ function WorkflowIndexPage() {
   const { phases } = detectWorkflowStatus(
     data?.planningArtifactFiles ?? [],
     data?.implementationArtifactFiles ?? [],
-    runtimeSessions
+    runtimeSessions,
+    data?.bmadVersion
   )
 
   if (isLoading) {

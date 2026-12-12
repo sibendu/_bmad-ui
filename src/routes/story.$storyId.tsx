@@ -1,11 +1,11 @@
 import { createRoute, Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { StatusBadge } from "../app"
-import { apiUrl } from "../lib/mode"
+import { apiUrl, IS_LOCAL_MODE } from "../lib/mode"
 import type { StoryDetailResponse, StoryPreviewResponse, WorkflowStepState } from "../types"
 import { rootRoute } from "./__root"
 
-const STORY_TICKET_REGEX = /^(\d+)-(\d+)-/
+const STORY_TICKET_REGEX = /^(\d+)-(\d+[a-z]*)-/
 
 function parseStoryTicket(storyId: string): string {
   const match = storyId.match(STORY_TICKET_REGEX)
@@ -136,7 +136,11 @@ function renderMarkdownContent(text: string) {
   return elements.map((el) => el.node)
 }
 
-function SectionHeader(props: { title: string; state: WorkflowStepState; stepNumber: number }) {
+function SectionHeader(props: {
+  title: string
+  state: WorkflowStepState | "in-progress"
+  stepNumber: number
+}) {
   return (
     <div
       style={{
@@ -176,6 +180,8 @@ function StoryDetailPage() {
   const [preview, setPreview] = useState<StoryPreviewResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [markingDone, setMarkingDone] = useState(false)
+  const [statusError, setStatusError] = useState<string | null>(null)
 
   const storyLabel = parseStoryTicket(storyId)
 
@@ -216,6 +222,27 @@ function StoryDetailPage() {
     }
   }, [storyId])
 
+  async function markDone() {
+    setMarkingDone(true)
+    setStatusError(null)
+    try {
+      const response = await fetch(`/api/story/${encodeURIComponent(storyId)}/mark-done`, {
+        method: "POST",
+      })
+      if (!response.ok) {
+        const result = (await response.json()) as { error?: string }
+        throw new Error(result.error ?? `Ticket update failed: ${response.status}`)
+      }
+      const detail = await fetch(apiUrl(`/api/story/${encodeURIComponent(storyId)}`))
+      if (!detail.ok) throw new Error(`Ticket saved, but refresh failed: ${detail.status}`)
+      setData((await detail.json()) as StoryDetailResponse)
+    } catch (statusUpdateError) {
+      setStatusError(String(statusUpdateError))
+    } finally {
+      setMarkingDone(false)
+    }
+  }
+
   if (loading) {
     return (
       <main className="screen">
@@ -247,6 +274,15 @@ function StoryDetailPage() {
   const createStoryStep = data.steps.find((s) => s.skill === "bmad-create-story")
   const devStoryStep = data.steps.find((s) => s.skill === "bmad-dev-story")
   const codeReviewStep = data.steps.find((s) => s.skill === "bmad-code-review")
+  const devSessionRunning = data.sessions.some(
+    (session) =>
+      session.status === "running" &&
+      ["bmad-dev-story", "bmad-quick-dev", "bmad-build"].includes(session.skill)
+  )
+  const devBadgeStatus =
+    data.story.status === "in-progress" && !devSessionRunning
+      ? "in-progress"
+      : (devStoryStep?.state ?? "not-started")
   const fileList = extractFileList(data.story.markdownContent)
 
   return (
@@ -262,19 +298,30 @@ function StoryDetailPage() {
         <h1 className="epic-title">{preview?.planning?.title || data.story.id}</h1>
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.5rem" }}>
           <StatusBadge status={data.story.status} />
+          {IS_LOCAL_MODE && data.bmadVersion === 7 && data.story.status === "review" ? (
+            <button
+              className="ghost"
+              disabled={markingDone || data.steps.some((step) => step.state === "running")}
+              onClick={() => void markDone()}
+              type="button"
+            >
+              {markingDone ? "Updating…" : "Mark Done"}
+            </button>
+          ) : null}
           {data.story.markdownPath ? (
             <span className="subtitle" style={{ fontSize: "0.8rem" }}>
               {data.story.markdownPath}
             </span>
           ) : null}
         </div>
+        {statusError ? <p className="error-banner">{statusError}</p> : null}
       </section>
 
       {/* 1. Create Story — Acceptance Criteria */}
       <section className="panel reveal delay-1" style={{ marginTop: "1rem" }}>
         <SectionHeader
           stepNumber={1}
-          title="Create Story"
+          title={data.bmadVersion === 7 ? "Refine Story" : "Create Story"}
           state={createStoryStep?.state ?? "not-started"}
         />
         {preview?.planning ? (
@@ -290,7 +337,7 @@ function StoryDetailPage() {
           </div>
         ) : (
           <p style={{ color: "var(--muted)", padding: "1rem 0", textAlign: "center" }}>
-            No acceptance criteria found in epics.md.
+            No acceptance criteria found for this story.
           </p>
         )}
         {createStoryStep?.summary ? (
@@ -304,8 +351,8 @@ function StoryDetailPage() {
       <section className="panel reveal delay-2" style={{ marginTop: "1rem" }}>
         <SectionHeader
           stepNumber={2}
-          title="Dev Story"
-          state={devStoryStep?.state ?? "not-started"}
+          title={data.bmadVersion === 7 ? "Build Story" : "Dev Story"}
+          state={devBadgeStatus}
         />
         {data.story.markdownContent ? (
           <div

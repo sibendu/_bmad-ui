@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { Plugin } from "vite";
+import { getV7Story, loadV7Tree } from "./server/bmad-v7.js";
 import { generateQualityConfigYaml } from "./server/analytics/index.js";
 import {
 	STORY_WORKFLOW_STEPS,
@@ -12,7 +13,7 @@ import {
 	buildSessionDetailPayload,
 	buildWorkflowStepDetailPayload,
 	deriveStoryStepStateFromStatus,
-	epicsFile,
+	readEpicsContent,
 	fallbackSummary,
 	findStoryMarkdown,
 	getCompletedSessionSummary,
@@ -57,14 +58,16 @@ function staticDataPlugin(): Plugin {
 			emit("analytics/quality-config.json", generateQualityConfigYaml(analytics));
 
 			// ── Epic details ───────────────────────────────────────
-			const epicsContent = existsSync(epicsFile)
-				? await readFile(epicsFile, "utf8")
-				: "";
+			const tree = await loadV7Tree();
+			const epicsContent = tree ? "" : (await readEpicsContent()) ?? "";
 			const analyticsStore = await readAnalyticsStore();
 			const allAnalyticsSessions = Object.values(analyticsStore.sessions);
 
 			for (const epic of overview.sprintOverview.epics) {
-				const epicMeta = epicsContent
+				const ticketEpic = tree?.epics.find((item) => item.number === epic.number);
+				const epicMeta = ticketEpic
+					? { name: ticketEpic.title, description: ticketEpic.description }
+					: epicsContent
 					? getEpicMetadataFromMarkdown(epicsContent, epic.number)
 					: { name: "", description: "" };
 
@@ -72,7 +75,7 @@ function staticDataPlugin(): Plugin {
 					.filter((story) => Number(story.id.split("-")[0]) === epic.number)
 					.sort((a, b) => (a.id > b.id ? 1 : -1));
 
-				const plannedStories = epicsContent
+				const plannedStories = ticketEpic ? ticketEpic.stories.map((story) => story.id) : epicsContent
 					? getPlannedStoriesFromEpics(
 							epicsContent,
 							epic.number,
@@ -100,7 +103,8 @@ function staticDataPlugin(): Plugin {
 
 			// ── Story details + previews ───────────────────────────
 			for (const story of overview.sprintOverview.stories) {
-				const markdown = await findStoryMarkdown(story.id);
+				const ticket = getV7Story(tree, story.id);
+				const markdown = tree ? ticket?.plan : await findStoryMarkdown(story.id);
 				const sessions = allAnalyticsSessions
 					.filter((s) => s.storyId === story.id)
 					.filter((s) => s.status !== "planned")
@@ -108,6 +112,7 @@ function staticDataPlugin(): Plugin {
 					.map(analyticsToRuntimeSession);
 
 				emit(`story/${story.id}.json`, {
+					...(tree ? { bmadVersion: 7 as const } : {}),
 					story: {
 						id: story.id,
 						status: story.status,
@@ -116,7 +121,7 @@ function staticDataPlugin(): Plugin {
 					},
 					steps: await Promise.all(
 						STORY_WORKFLOW_STEPS.map(async (step) => {
-							const state = deriveStoryStepStateFromStatus(
+							const state = tree ? story.steps[step.skill] : deriveStoryStepStateFromStatus(
 								story.status,
 								step.skill,
 							);
@@ -141,7 +146,9 @@ function staticDataPlugin(): Plugin {
 
 				// Story preview
 				let planningContent: { title: string; content: string } | null = null;
-				if (existsSync(epicsFile)) {
+				if (ticket) {
+					planningContent = { title: ticket.title, content: ticket.planning };
+				} else if (epicsContent) {
 					try {
 						planningContent = getStoryContentFromEpics(epicsContent, story.id);
 					} catch {
@@ -149,7 +156,7 @@ function staticDataPlugin(): Plugin {
 					}
 				}
 
-				const implMarkdown = await findStoryMarkdown(story.id);
+				const implMarkdown = markdown;
 				emit(`story-preview/${story.id}.json`, {
 					storyId: story.id,
 					planning: planningContent

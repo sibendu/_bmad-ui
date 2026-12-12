@@ -24,7 +24,7 @@ export {
 	STORY_WORKFLOW_STEPS,
 } from "./server/sprint/index.js";
 export {
-	epicsFile,
+	readEpicsContent,
 	findStoryMarkdown,
 	getEpicMetadataFromMarkdown,
 	getPlannedStoriesFromEpics,

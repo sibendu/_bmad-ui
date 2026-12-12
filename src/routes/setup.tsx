@@ -95,7 +95,7 @@ function PhaseStepsTable(props: {
                 </td>
                 <td>{step.description}</td>
                 <td>
-                  <code className="improvement-step-skill">{step.skill}</code>
+                  <code className="improvement-step-skill">{step.commandSkill ?? step.skill}</code>
                 </td>
                 <td>{step.isOptional ? "Yes" : "No"}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
@@ -271,7 +271,8 @@ function SetupPage() {
   const { phases } = detectWorkflowStatus(
     overview?.planningArtifactFiles ?? [],
     overview?.implementationArtifactFiles ?? [],
-    runtimeSessions
+    runtimeSessions,
+    overview?.bmadVersion
   )
 
   const handleRunSkill = async (skill: string) => {
@@ -295,7 +296,7 @@ function SetupPage() {
 
   return (
     <main className="screen">
-      <section className="panel reveal">  
+      <section className="panel reveal">
         <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--highlight)" }}>
           Setup Workflow
         </h1>

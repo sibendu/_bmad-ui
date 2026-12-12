@@ -1163,6 +1163,32 @@ button:hover:not(:disabled) {
   transition: width 400ms ease;
 }
 
+.workflow-implementation-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem clamp(1rem, 3vw, 3rem);
+}
+
+.workflow-implementation-band > .workflow-phase-intro {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.workflow-implementation-band .epic-description,
+.workflow-implementation-band > .epic-stats {
+  margin-bottom: 0;
+}
+
+.workflow-implementation-band > .epic-stats {
+  flex-wrap: wrap;
+  gap: 0.75rem clamp(0.75rem, 2vw, 1.75rem);
+}
+
+.workflow-implementation-band > .epic-progress-bar {
+  flex-basis: 100%;
+}
+
 /* ── Session Chat Layout ─────────────────────────────────────────── */
 
 .chat-layout {

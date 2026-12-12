@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
+import { v7Workflow } from "./lib/bmad-workflows"
 import { apiUrl, IS_LOCAL_MODE, PROD_DISABLED_TITLE } from "./lib/mode"
 import type { AgentRunGroup, AgentSession, OverviewResponse, RuntimeSession } from "./types"
 
-const STORY_TICKET_REGEX = /^(\d+)-(\d+)-/
+const STORY_TICKET_REGEX = /^(\d+)-(\d+[a-z]*)-/
 const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_HOUR = 3600
 const SECONDS_PER_DAY = 86_400
@@ -496,6 +497,7 @@ export type WorkflowStep = {
   isCompleted: boolean
   isSkipped: boolean
   skill: string
+  commandSkill?: string
   detailSlug: string | null
 }
 
@@ -544,9 +546,11 @@ function hasCompletedSkillSession(sessions: RuntimeSession[], skill: string): bo
 export function detectWorkflowStatus(
   planningFiles: string[],
   implementationFiles: string[],
-  runtimeSessions: RuntimeSession[] = []
+  runtimeSessions: RuntimeSession[] = [],
+  bmadVersion?: 7
 ): WorkflowStatus {
   const allFiles = [...planningFiles, ...implementationFiles]
+  const hasTicketTree = bmadVersion === 7 && implementationFiles.includes("tickets/tickets.toml")
 
   const phases: WorkflowPhase[] = [
     {
@@ -630,7 +634,7 @@ export function detectWorkflowStatus(
           "bmad-create-prd",
           false,
           planningFiles,
-          (f) => f.some((x) => x.toLowerCase() === "prd.md"),
+          (f) => f.some((x) => /(?:^|\/)prd(?:-[^/]+)?\.md$/i.test(x)),
           "planning/prd"
         ),
         makeStep(
@@ -698,7 +702,7 @@ export function detectWorkflowStatus(
           "bmad-create-epics-and-stories",
           false,
           planningFiles,
-          (f) => f.some((x) => x.toLowerCase().includes("epics"))
+          (f) => hasTicketTree || f.some((x) => x.toLowerCase().includes("epics"))
         ),
         makeStep(
           "framework",
@@ -734,18 +738,22 @@ export function detectWorkflowStatus(
       number: 4,
       name: "Implementation",
       description:
-        "Build the product epic by epic, story by story. Each story goes through create → develop → code review → done.",
+        bmadVersion === 7
+          ? "Refine, build, and review stories in the active initiative."
+          : "Build the product epic by epic, story by story. Each story goes through create → develop → code review → done.",
       isOptional: false,
       isSequential: false,
       steps: [
         makeStep(
           "sprint",
-          "Sprint Planning",
-          "Generate the sprint plan that implementation agents follow — defines story order and dependencies.",
+          bmadVersion === 7 ? "Ticket Planning" : "Sprint Planning",
+          bmadVersion === 7
+            ? "Plan ticket order, readiness, and prerequisites in the active initiative."
+            : "Generate the sprint plan that implementation agents follow — defines story order and dependencies.",
           "bmad-sprint-planning",
           false,
           allFiles,
-          (f) => f.some((x) => x.toLowerCase().includes("sprint-status"))
+          (f) => hasTicketTree || f.some((x) => x.toLowerCase().includes("sprint-status"))
         ),
         makeStep(
           "atdd",
@@ -759,7 +767,9 @@ export function detectWorkflowStatus(
         makeStep(
           "dev-story",
           "Story Development",
-          "Implement stories through the BMAD dev-story workflow.",
+          bmadVersion === 7
+            ? "Implement stories with BMad Build."
+            : "Implement stories through the BMAD dev-story workflow.",
           "bmad-dev-story",
           false,
           allFiles,
@@ -818,6 +828,11 @@ export function detectWorkflowStatus(
       ),
     },
   ]
+  if (bmadVersion === 7) {
+    for (const phase of phases) {
+      for (const step of phase.steps) step.commandSkill = v7Workflow(step.skill).skill
+    }
+  }
 
   // Find the single next action: first incomplete non-optional step,
   // or first incomplete optional step if no required steps are pending.
@@ -852,6 +867,7 @@ function BMADWorkflowSection(props: {
   epicLabels: Map<string, string>
   epicConsistency: OverviewEpicConsistency
   runtimeSessions: RuntimeSession[]
+  bmadVersion?: 7
 }) {
   const {
     planningFiles,
@@ -861,12 +877,14 @@ function BMADWorkflowSection(props: {
     epicLabels,
     epicConsistency,
     runtimeSessions,
+    bmadVersion,
   } = props
   const navigate = useNavigate()
   const { phases, nextActionStep } = detectWorkflowStatus(
     planningFiles,
     implementationFiles,
-    runtimeSessions
+    runtimeSessions,
+    bmadVersion
   )
   const sortedEpics = useMemo(() => [...epics].sort((a, b) => a.number - b.number), [epics])
 
@@ -1036,7 +1054,11 @@ function BMADWorkflowSection(props: {
                               e.stopPropagation()
                               void handlePlayClick(step)
                             }}
-                            title={IS_LOCAL_MODE ? `Run ${step.skill}` : PROD_DISABLED_TITLE}
+                            title={
+                              IS_LOCAL_MODE
+                                ? `Run ${step.commandSkill ?? step.skill}`
+                                : PROD_DISABLED_TITLE
+                            }
                             type="button"
                           >
                             <span aria-hidden="true" className="icon-glyph">
@@ -1288,6 +1310,7 @@ export function HomePage() {
       </section>
 
       <BMADWorkflowSection
+        bmadVersion={data?.bmadVersion}
         activeSkill={data?.activeWorkflowSkill ?? null}
         epicLabels={epicLabels}
         epicConsistency={
